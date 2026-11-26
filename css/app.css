@@ -1194,3 +1194,8 @@ body.is-dragging, body.is-dragging * { -webkit-user-select: none; user-select: n
 .drag-tip { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 16px 0; color: var(--ink-3); font-size: 13px; text-align: center; }
 .drag-tip svg { width: 15px; height: 15px; flex: none; }
 @media (prefers-reduced-motion: reduce) { .drag-ghost { rotate: none; } }
+
+/* 1.6.1 : menu d'un jour (vider ce jour) */
+.day-tools { display: inline-flex; align-items: center; gap: 4px; }
+.day-head .day-menu { width: 34px; height: 34px; margin: -6px -8px -6px 0; color: var(--ink-3); }
+.day-head { align-items: center; }

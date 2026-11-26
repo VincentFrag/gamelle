@@ -354,12 +354,11 @@ export function moveMeal(fromDay, fromSlot, toDay, toSlot) {
   return { ok: true, swapped: Boolean(b) };
 }
 
-// Vide une semaine : seulement les propositions encore intactes (mode 'auto'), ou tout (mode 'all').
-// Les repas déjà cuisinés et les jours passés restent. Renvoie de quoi annuler.
-export function clearWeek(start, mode = 'auto') {
-  const today = calc.localDay();
-  const days = calc.weekDays(start).filter((d) => d >= today);
-  const snap = snapshotDays([...days, calc.addDays(days[days.length - 1] || start, 1)]);
+// Vide des jours : seulement les propositions encore intactes (mode 'auto'), ou tout (mode 'all').
+// Les repas déjà cuisinés restent. Renvoie de quoi annuler (ou null s'il n'y avait rien).
+export function clearDays(days, mode = 'auto') {
+  if (!days.length) return null;
+  const snap = snapshotDays([...days, ...days.map((d) => calc.addDays(d, 1))]);
   const gone = new Set();
   for (const d of days) for (const m of mealsOfDay(d)) {
     if (m.done) continue;
@@ -371,6 +370,12 @@ export function clearWeek(start, mode = 'auto') {
   if (!gone.size) return null;
   store.batch((b) => { for (const id of gone) b.remove('meal', id); });
   return { snap, n: gone.size };
+}
+
+// Vide une semaine, à partir d'aujourd'hui (les jours passés restent).
+export function clearWeek(start, mode = 'auto') {
+  const today = calc.localDay();
+  return clearDays(calc.weekDays(start).filter((d) => d >= today), mode);
 }
 
 export function proposedCount(start) {

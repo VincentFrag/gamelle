@@ -186,7 +186,10 @@ export function renderWeek(view, ctx, startParam) {
         return `<section class="day ${d === today ? 'is-today' : ''} ${past ? 'is-past' : ''}" id="d-${d}">
           <header class="day-head">
             <h2>${esc(calc.relDay(d) === calc.fmtDayName(d) ? calc.fmtDayName(d) : `${calc.relDay(d)}, ${calc.fmtDayName(d).toLowerCase()}`)}</h2>
-            ${ds.n ? `<span class="day-total"><span><b>${calc.fmt0(ds.kcal)}</b> kcal</span>${priceTag(ds.cost, { cls: 'is-plain' })}</span>` : ''}
+            <span class="day-tools">
+              ${ds.n ? `<span class="day-total"><span><b>${calc.fmt0(ds.kcal)}</b> kcal</span>${priceTag(ds.cost, { cls: 'is-plain' })}</span>` : ''}
+              ${plan.mealsOfDay(d).some((m) => !m.done) ? `<button class="icon-btn day-menu" data-day-menu="${d}" aria-label="Vider ce jour">${icon('more')}</button>` : ''}
+            </span>
           </header>
           ${tg.ready && ds.n ? gauge(ds.kcal, tg.kcal, 'Calories', 'mini') : ''}
           <div class="meals">${slots.map((slot) => mealRow(d, slot, s)).join('')}${snackRow(d)}</div>
@@ -327,6 +330,20 @@ export function renderWeek(view, ctx, startParam) {
       if (id === '__create') id = await myCakeSheet();
       if (id && await bakeSheet(food.recipe(id), ctx, { day: start > today ? start : (isCurrent ? today : start) })) ctx.render();
       return;
+    }
+    const dayMenu = e.target.closest('[data-day-menu]');
+    if (dayMenu) {
+      const d = dayMenu.dataset.dayMenu;
+      const auto = plan.mealsOfDay(d).filter((m) => m.auto && !m.done).length;
+      const c = await menuSheet(calc.relDay(d), [
+        ...(auto ? [{ label: auto > 1 ? `Effacer les ${auto} propositions de ce jour` : 'Effacer la proposition de ce jour', value: 'auto', icon: 'trash' }] : []),
+        { label: 'Vider ce jour', value: 'all', icon: 'trash', danger: true },
+      ]);
+      if (!c) return;
+      const res = plan.clearDays([d], c);
+      if (!res) return toast('Rien à retirer : les repas cuisinés restent.');
+      undoToast(`${calc.relDay(d)} : ${res.n} repas retiré${res.n > 1 ? 's' : ''}.`, res.snap);
+      return ctx.render();
     }
     const slotBtn = e.target.closest('[data-slot]');
     if (slotBtn) {
