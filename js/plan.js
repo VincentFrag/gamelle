@@ -203,6 +203,7 @@ export function setMeal(day, slot, data) {
       if (prev.dessertParts) meal.dessertParts = prev.dessertParts;
       if (prev.cake) meal.cake = prev.cake;
     }
+    delete meal.auto; // choisi ou retouché à la main : ce n'est plus une proposition
     if (isCooked(meal) && meal.cooked == null) meal.cooked = defaultCooked(slot, s);
     if (!isCooked(meal)) delete meal.cooked;
     if (meal.kind !== 'compo' && meal.kind !== 'reste') { delete meal.parts; delete meal.sauce; delete meal.sauceParts; }
@@ -282,6 +283,101 @@ export function removeMeal(day, slot) {
   });
 }
 
+// ---------- Déplacer, vider ----------
+// Photo des repas de quelques jours, pour pouvoir annuler un déplacement ou un vidage.
+export function snapshotDays(days) {
+  const set = new Set(days);
+  return { days: [...set], meals: store.all('meal').filter((r) => set.has(r.data.day)).map((r) => ({ id: r.id, data: { ...r.data } })) };
+}
+
+export function restoreDays(snap) {
+  const set = new Set(snap.days);
+  store.batch((b) => {
+    for (const r of store.all('meal')) if (set.has(r.data.day)) b.remove('meal', r.id);
+    for (const r of snap.meals) b.put('meal', r.id, r.data);
+  });
+}
+
+// Pourquoi un repas ne peut pas être déplacé (ou null s'il peut l'être)
+export function moveBlock(m) {
+  if (!m) return 'empty';
+  if (m.kind === 'reste') return 'reste';
+  if (m.done) return 'done';
+  return null;
+}
+
+// La gamelle du lendemain midi tirée de ce plat du soir, si elle a été gardée
+function linkedLunch(m) {
+  if (!m || m.slot !== 'soir') return null;
+  const lunch = getMeal(calc.addDays(m.day, 1), 'midi');
+  return lunch && lunch.kind === 'reste' && lunch.from === m.id ? lunch : null;
+}
+
+// Déplace un repas vers un autre jour ou moment. Si la place est prise, les deux repas
+// s'échangent. Le dessert suit son repas ; une gamelle déjà gardée suit son plat du soir
+// quand le midi du lendemain est libre.
+export function moveMeal(fromDay, fromSlot, toDay, toSlot) {
+  const s = calc.settings();
+  const a = getMeal(fromDay, fromSlot);
+  const b = getMeal(toDay, toSlot);
+  if (fromDay === toDay && fromSlot === toSlot) return { ok: false };
+  const why = moveBlock(a) || (b ? moveBlock(b) : null);
+  if (why) return { ok: false, reason: why, target: Boolean(b && moveBlock(b)) };
+  const state = new Map();
+  const at = (day, slot) => (state.has(mealId(day, slot)) ? state.get(mealId(day, slot)) : getMeal(day, slot));
+  const shift = (m, day, slot) => {
+    const { id: _i, ...data } = m;
+    delete data.auto;
+    const out = { ...data, day, slot };
+    if (isCooked(m) && (m.cooked ?? 1) === defaultCooked(m.slot, s)) out.cooked = defaultCooked(slot, s);
+    return out;
+  };
+  const la = linkedLunch(a);
+  const lb = linkedLunch(b);
+  for (const m of [a, b, la, lb]) if (m) state.set(m.id, null);
+  const na = shift(a, toDay, toSlot);
+  state.set(mealId(toDay, toSlot), na);
+  const nb = b ? shift(b, fromDay, fromSlot) : null;
+  if (nb) state.set(mealId(fromDay, fromSlot), nb);
+  // les gamelles gardées suivent leur plat, si la place est libre
+  for (const [lunch, meal] of [[la, na], [lb, nb]]) {
+    if (!lunch || !meal || meal.slot !== 'soir') continue;
+    const next = calc.addDays(meal.day, 1);
+    if (at(next, 'midi')) continue;
+    const { id: _i, ...data } = lunch;
+    state.set(mealId(next, 'midi'), { ...data, day: next, from: mealId(meal.day, 'soir') });
+  }
+  store.batch((bt) => {
+    for (const [id, m] of state) if (!m) bt.remove('meal', id);
+    for (const [id, m] of state) if (m) bt.put('meal', id, m);
+  });
+  return { ok: true, swapped: Boolean(b) };
+}
+
+// Vide une semaine : seulement les propositions encore intactes (mode 'auto'), ou tout (mode 'all').
+// Les repas déjà cuisinés et les jours passés restent. Renvoie de quoi annuler.
+export function clearWeek(start, mode = 'auto') {
+  const today = calc.localDay();
+  const days = calc.weekDays(start).filter((d) => d >= today);
+  const snap = snapshotDays([...days, calc.addDays(days[days.length - 1] || start, 1)]);
+  const gone = new Set();
+  for (const d of days) for (const m of mealsOfDay(d)) {
+    if (m.done) continue;
+    if (mode === 'auto' && !m.auto) continue;
+    gone.add(m.id);
+  }
+  // une gamelle gardée part avec son plat du soir
+  for (const r of store.all('meal')) if (r.data.kind === 'reste' && gone.has(r.data.from) && !r.data.done) gone.add(r.id);
+  if (!gone.size) return null;
+  store.batch((b) => { for (const id of gone) b.remove('meal', id); });
+  return { snap, n: gone.size };
+}
+
+export function proposedCount(start) {
+  const today = calc.localDay();
+  return calc.weekDays(start).filter((d) => d >= today).reduce((n, d) => n + mealsOfDay(d).filter((m) => m.auto && !m.done).length, 0);
+}
+
 // ---------- Desserts ----------
 export function setDessert(day, slot, { dessert = null, cake = null, cakeN = 1, parts = null } = {}) {
   const m = getMeal(day, slot);
@@ -291,6 +387,7 @@ export function setDessert(day, slot, { dessert = null, cake = null, cakeN = 1, 
   delete data.cake;
   delete data.cakeN;
   delete data.dessertParts;
+  delete data.auto;
   if (dessert) data.dessert = dessert;
   if (cake) {
     data.cake = cake;
@@ -665,6 +762,8 @@ export function generate(start, mode = 'fill') {
       }
       if (cur && JSON.stringify({ ...cur, id: undefined }) === JSON.stringify({ ...m, id: undefined })) continue;
       const { id: _drop, ...data } = m;
+      // repas tout juste proposé : « Effacer les propositions » pourra le retirer
+      if (cur !== m && !cur?.done) data.auto = true;
       b.put('meal', id, data);
     }
   });

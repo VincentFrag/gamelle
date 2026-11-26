@@ -3,7 +3,8 @@ import * as calc from '../calc.js';
 import * as food from '../food.js';
 import * as plan from '../plan.js';
 import { esc, icon, menuSheet, confirmSheet, toast, openSheet, formData } from '../ui.js';
-import { priceTag, mealActions, gauge, pickRecipe, bakeSheet, dessertSheet, myCakeSheet } from './common.js';
+import { priceTag, mealActions, gauge, pickRecipe, bakeSheet, dessertSheet, myCakeSheet, moveTo, MOVE_REFUSED, undoToast } from './common.js';
+import { enableMealDrag } from '../drag.js';
 import { todayCard, todayClick, craquageSheet, snackRow } from './today.js';
 
 function mealSub(m) {
@@ -126,6 +127,11 @@ function bakeCard(b, today) {
   </div>`;
 }
 
+const TIP_KEY = 'gamelle.dragTip';
+function tipSeen() {
+  try { return localStorage.getItem(TIP_KEY) === '1'; } catch { return true; }
+}
+
 export function renderWeek(view, ctx, startParam) {
   const today = calc.localDay();
   const start = startParam ? calc.weekStart(startParam) : calc.weekStart(today);
@@ -188,11 +194,47 @@ export function renderWeek(view, ctx, startParam) {
         </section>`;
       }).join('')}
     </div>
+    ${!empty && !tipSeen() ? `<p class="drag-tip">${icon('next')} Pour changer un repas de jour, maintiens-le appuyé puis fais-le glisser.</p>` : ''}
     <div class="row-actions center">
       ${!empty ? `<a class="btn" href="#/courses/${start}">${icon('courses')} Liste de courses</a>` : ''}
       <button class="btn" data-add-bake>${icon('add')} Gâteau ou dessert de la semaine</button>
     </div>
   `;
+
+  enableMealDrag(view, {
+    canDrag: ({ day, slot }) => {
+      const m = plan.getMeal(day, slot);
+      return m ? plan.moveBlock(m) || true : false;
+    },
+    canDrop: (from, to) => {
+      const m = plan.getMeal(to.day, to.slot);
+      return !m || !plan.moveBlock(m);
+    },
+    onDrop: (from, to) => {
+      if (moveTo(from, to)) {
+        try { localStorage.setItem(TIP_KEY, '1'); } catch { /* stockage indisponible */ }
+        ctx.render();
+      }
+    },
+    onRefuse: (why) => toast(MOVE_REFUSED[why] || 'Ce repas ne peut pas être déplacé.'),
+  });
+
+  const clear = async (mode) => {
+    const n = mode === 'auto' ? plan.proposedCount(start) : null;
+    const from = isCurrent ? 'à partir d’aujourd’hui' : 'de la semaine';
+    const ok = await confirmSheet(
+      mode === 'auto' ? 'Effacer les propositions ?' : 'Vider la semaine ?',
+      mode === 'auto'
+        ? `${n} repas proposé${n > 1 ? 's' : ''} par Gamelle ${from} ${n > 1 ? 'seront retirés' : 'sera retiré'}. Ceux que tu as choisis ou retouchés restent.`
+        : `Tous les repas ${from} seront retirés, sauf ceux déjà cuisinés. Les gâteaux de la semaine restent.`,
+      { ok: mode === 'auto' ? 'Effacer' : 'Vider', danger: true },
+    );
+    if (!ok) return;
+    const res = plan.clearWeek(start, mode);
+    if (!res) return toast('Rien à retirer.');
+    undoToast(`${res.n} repas retiré${res.n > 1 ? 's' : ''}.`, res.snap);
+    ctx.render();
+  };
 
   const generate = async (mode) => {
     if (mode === 'replace') {
@@ -312,10 +354,14 @@ export function renderWeek(view, ctx, startParam) {
       const c = await menuSheet('Proposer des repas', [
         { label: 'Remplir les repas vides', value: 'fill', icon: 'add' },
         { label: 'Tout reproposer', value: 'replace', icon: 'shuffle' },
+        ...(plan.proposedCount(start) ? [{ label: 'Effacer les propositions', value: 'clear-auto', icon: 'trash' }] : []),
+        ...(!empty ? [{ label: 'Vider la semaine', value: 'clear-all', icon: 'trash', danger: true }] : []),
         { label: s.serre ? 'Arrêter le petit budget' : 'Petit budget (fin de mois difficile)', value: 'serre', icon: 'wallet' },
         { label: 'Réglages des propositions', value: 'prefs', icon: 'sliders' },
       ]);
       if (c === 'prefs') ctx.go('/preferences');
+      else if (c === 'clear-auto') clear('auto');
+      else if (c === 'clear-all') clear('all');
       else if (c === 'serre') {
         calc.saveSettings({ serre: !s.serre });
         if (s.serre) {

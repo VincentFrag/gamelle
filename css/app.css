@@ -1177,3 +1177,20 @@ body[data-tab='plus'] { --sec: var(--sec-plus); }
   .sheet-wrap.kb .sheet-actions { padding-top: 8px; padding-bottom: 8px; }
 }
 .refund-price { font-size: 14px; font-weight: 600; color: var(--ink-3); text-decoration: line-through; white-space: nowrap; }
+
+/* ---------- 1.6 : glisser-déposer des repas ---------- */
+button.meal { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+body.is-dragging, body.is-dragging * { -webkit-user-select: none; user-select: none; cursor: grabbing; }
+.meal.is-lifted { opacity: .35; }
+.meal.is-drop {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.drag-ghost {
+  position: fixed; top: 0; left: 0; z-index: 90; margin: 0; pointer-events: none;
+  background: var(--surface); border-radius: 14px; box-shadow: var(--shadow), inset 4px 0 0 var(--slot, transparent);
+  border: 1px solid var(--line); opacity: .96; rotate: -1.2deg;
+}
+.drag-tip { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 16px 0; color: var(--ink-3); font-size: 13px; text-align: center; }
+.drag-tip svg { width: 15px; height: 15px; flex: none; }
+@media (prefers-reduced-motion: reduce) { .drag-ghost { rotate: none; } }

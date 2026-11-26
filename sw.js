@@ -1,7 +1,7 @@
 // Service worker : met l'app en cache pour qu'elle s'ouvre sans réseau.
 // À CHAQUE MODIFICATION DES FICHIERS, augmente ce numéro de version
 // pour que les appareils récupèrent la nouvelle version.
-const VERSION = 'gamelle-v1.5.7';
+const VERSION = 'gamelle-v1.6.0';
 
 const ASSETS = [
   './',
@@ -14,6 +14,7 @@ const ASSETS = [
   './js/store.js',
   './js/sync.js',
   './js/clean.js',
+  './js/drag.js',
   './js/calc.js',
   './js/food.js',
   './js/plan.js',

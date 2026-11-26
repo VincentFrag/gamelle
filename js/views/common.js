@@ -315,6 +315,57 @@ function portionsSheet(m) {
   });
 }
 
+// Déplace un repas (et l'échange si la place est prise). Renvoie true si c'est fait.
+export function moveTo(from, to) {
+  const days = [from.day, calc.addDays(from.day, 1), to.day, calc.addDays(to.day, 1)];
+  const snap = plan.snapshotDays(days);
+  const what = plan.getMeal(from.day, from.slot);
+  const res = plan.moveMeal(from.day, from.slot, to.day, to.slot);
+  if (!res.ok) {
+    if (res.reason) toast(MOVE_REFUSED[res.reason] || 'Ce repas ne peut pas être déplacé.', { kind: 'error' });
+    return false;
+  }
+  const where = `${plan.SLOT_LABELS[to.slot].toLowerCase()}, ${calc.relDay(to.day).toLowerCase()}`;
+  undoToast(res.swapped ? `${plan.mealTitle(what)} échangé avec le repas de ${where}.` : `${plan.mealTitle(what)} : ${where}.`, snap);
+  return true;
+}
+
+// Message avec « Annuler ». Un seul à la fois : l'ancien ne pourrait plus annuler proprement.
+let closeUndo = null;
+export function undoToast(message, snap) {
+  closeUndo?.();
+  const close = toast(message, {
+    action: 'Annuler', duration: 7000,
+    onAction: () => { closeUndo = null; plan.restoreDays(snap); window.dispatchEvent(new Event('gamelle:refresh')); },
+  });
+  closeUndo = close;
+}
+
+export const MOVE_REFUSED = {
+  reste: 'La gamelle suit le plat de la veille au soir : déplace plutôt ce plat.',
+  done: 'Ce repas est déjà cuisiné : il reste à sa place.',
+};
+
+async function moveSheet(m) {
+  const all = ['petitdej', 'midi', 'collation', 'soir'];
+  const res = await openSheet({
+    title: `Déplacer : ${plan.mealTitle(m)}`,
+    body: `<form class="form" data-form>
+      ${whenFields(all, { past: 7, day: m.day, label: 'Vers le jour', help: 'Si un repas est déjà prévu à ce moment-là, les deux s’échangent. Tu peux aussi maintenir un repas appuyé dans la semaine et le faire glisser.' })}
+    </form>`,
+    actions: [
+      { label: 'Annuler', value: null },
+      { label: 'Déplacer', kind: 'primary', handler: (el) => formData(el) },
+    ],
+    onMount(el) {
+      const sel = el.querySelector('select[name="slot"]');
+      if (sel) sel.value = m.slot;
+    },
+  });
+  if (!res) return false;
+  return moveTo({ day: m.day, slot: m.slot }, { day: res.day, slot: res.slot });
+}
+
 // Choix du jour et du repas, pour ce qu'on ajoute depuis une fiche
 function whenFields(slots, { help = '', past = 0, day = null, label = 'Jour' } = {}) {
   const today = calc.localDay();
@@ -827,6 +878,7 @@ export async function mealActions(day, slot, ctx) {
   if (m && (plan.isCooked(m) || m.kind === 'reste') && (main || m.kind === 'recette')) items.push({ label: 'Portions', value: 'portions', icon: 'sliders' });
   items.push({ label: 'Commande (Uber Eats…)', value: 'uber', icon: 'bike' });
   items.push({ label: 'Repas libre (resto, invité…)', value: 'libre', icon: 'fork' });
+  if (m && !plan.moveBlock(m)) items.push({ label: 'Déplacer à un autre jour', value: 'move', icon: 'next' });
   if (m) items.push({ label: 'Retirer ce repas', value: 'remove', icon: 'trash', danger: true });
 
   const choice = await menuSheet(label, items);
@@ -873,6 +925,7 @@ export async function mealActions(day, slot, ctx) {
     case 'portions': await portionsSheet(m); break;
     case 'uber':
     case 'libre': await outsideSheet(day, slot, choice, m && m.kind === choice ? m : null); break;
+    case 'move': await moveSheet(m); break;
     case 'remove': plan.removeMeal(day, slot); break;
     default: break;
   }

@@ -70,6 +70,8 @@ function meal(d, rowId) {
     note: str(d.note, 300),
     done: bool(d.done) || null,
     mc: bool(d.mc) || null,
+    // proposé par Gamelle et pas encore retouché (« Effacer les propositions »)
+    auto: bool(d.auto) || null,
     // Assiette composée : [ingrédient, quantité par portion] + une sauce facultative
     sauce: id(d.sauce),
     dessert: id(d.dessert),

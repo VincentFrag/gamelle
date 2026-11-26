@@ -15,7 +15,7 @@ import {
   renderMore, renderProfile, renderPrefs, renderPrices, renderAccount, renderBackup, renderHelp,
 } from './views/more.js';
 
-const APP_VERSION = '1.5.7';
+const APP_VERSION = '1.6.0';
 
 const routes = [
   [/^\/semaine$/, renderWeek, 'semaine'],
@@ -503,6 +503,8 @@ async function start() {
   }
   applyTheme();
   window.addEventListener('hashchange', render);
+  // une action annulée depuis un message (déplacement, semaine vidée) : on réaffiche
+  window.addEventListener('gamelle:refresh', () => renderWhenIdle());
   window.addEventListener('pointerdown', unlockAudio, { passive: true });
   store.onChange((d) => {
     if (d.silent) return;
