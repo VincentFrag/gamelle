@@ -28,12 +28,13 @@ function mealSub(m) {
   return m.refund ? 'Repas libre, note de frais' : 'Repas libre';
 }
 
-function offerRow(day, prev) {
-  return `<div class="meal is-offer">
-    <span class="meal-slot">${esc(plan.SLOT_LABELS.midi)}</span>
+function offerRow(day, prev, label = plan.SLOT_LABELS.midi) {
+  const nextWeek = label !== plan.SLOT_LABELS.midi;
+  return `<div class="meal is-offer${nextWeek ? ' is-next-week' : ''}">
+    <span class="meal-slot">${esc(label)}</span>
     <span class="meal-main">
-      <span class="meal-name">${icon('box', 'meal-ico')}Gamelle proposée</span>
-      <span class="meal-sub">${esc(plan.mealTitle(prev))}, la portion en plus d’hier soir</span>
+      <span class="meal-name">${icon('box', 'meal-ico')}${nextWeek ? 'Gamelle pour lundi' : 'Gamelle proposée'}</span>
+      <span class="meal-sub">${esc(plan.mealTitle(prev))}, la portion en plus ${nextWeek ? 'de ce dimanche soir' : 'd’hier soir'}</span>
     </span>
     <span class="offer-actions">
       <button class="btn small primary" data-keep="${day}">Garder</button>
@@ -42,13 +43,33 @@ function offerRow(day, prev) {
   </div>`;
 }
 
-function mealRow(day, slot, s) {
+// Sous le dimanche : la gamelle du lundi midi (semaine suivante), proposée ou déjà gardée,
+// pour la prévoir sans changer de semaine.
+function mondayRow(sunday, s) {
+  const mon = calc.addDays(sunday, 1);
+  const lunch = plan.getMeal(mon, 'midi');
+  const fromSunday = lunch && lunch.kind === 'reste' && lunch.from === plan.mealId(sunday, 'soir');
+  if (fromSunday) {
+    return `<button class="meal k-reste is-next-week" data-slot="midi" data-day="${mon}">
+      <span class="meal-slot">Lundi midi</span>
+      <span class="meal-main">
+        <span class="meal-name">${icon('box', 'meal-ico')}${esc(plan.mealTitle(lunch))}</span>
+        <span class="meal-sub">Gamelle gardée, avec la portion en plus de ce soir</span>
+      </span>
+    </button>`;
+  }
+  if (lunch || !plan.leftoverOffer(mon)) return '';
+  return mealRow(mon, 'midi', s, 'Lundi midi');
+}
+
+// label : pour le lundi midi de la semaine suivante, affiché sous le dimanche
+function mealRow(day, slot, s, label = plan.SLOT_LABELS[slot]) {
   const m = plan.getMeal(day, slot);
   if (!m) {
     const prev = slot === 'midi' ? plan.leftoverOffer(day) : null;
-    if (prev) return offerRow(day, prev);
+    if (prev) return offerRow(day, prev, label);
     return `<button class="meal is-empty" data-slot="${slot}" data-day="${day}">
-      <span class="meal-slot">${esc(plan.SLOT_LABELS[slot])}</span>
+      <span class="meal-slot">${esc(label)}</span>
       <span class="meal-main"><span class="meal-name">${icon('add')} Ajouter</span></span>
     </button>`;
   }
@@ -67,7 +88,7 @@ function mealRow(day, slot, s) {
     ? `<button class="meal-dessert-row has-dessert" data-dessert-day="${day}" data-dessert-slot="${slot}" style="--slot: var(--sl-${slot})"><span class="dr-label">Dessert</span><span class="dr-name">${esc(d.name)}</span><span class="dr-kcal">${calc.fmt0(d.kcal)} kcal${d.cost >= 0.01 ? `, ${esc(calc.fmtEur(d.cost))}` : ''}</span></button>`
     : `<button class="meal-dessert-row" data-dessert-day="${day}" data-dessert-slot="${slot}" style="--slot: var(--sl-${slot})"><span class="dr-label"></span><span class="dr-name">${icon('add')} Dessert</span></button>`;
   return `<button class="meal k-${m.kind}${m.done ? ' is-done' : ''}" data-slot="${slot}" data-day="${day}">
-    <span class="meal-slot">${esc(plan.SLOT_LABELS[slot])}</span>
+    <span class="meal-slot">${esc(label)}</span>
     <span class="meal-main">
       <span class="meal-name">${ico}${esc(plan.mealTitle(m))}</span>
       <span class="meal-sub">${esc(mealSub(m))}</span>
@@ -192,7 +213,7 @@ export function renderWeek(view, ctx, startParam) {
             </span>
           </header>
           ${tg.ready && ds.n ? gauge(ds.kcal, tg.kcal, 'Calories', 'mini') : ''}
-          <div class="meals">${slots.map((slot) => mealRow(d, slot, s)).join('')}${snackRow(d)}</div>
+          <div class="meals">${slots.map((slot) => mealRow(d, slot, s)).join('')}${snackRow(d)}${d === days[6] ? mondayRow(d, s) : ''}</div>
           <div class="day-extra">${extra.map((sl) => `<button class="link-btn" data-slot="${sl}" data-day="${d}">${icon('add')} ${esc(plan.SLOT_LABELS[sl])}</button>`).join('')}${plan.snacksOf(d).length ? '' : `<button class="link-btn is-crack" data-crack-day="${d}">${icon('spark')} Craquage</button>`}</div>
         </section>`;
       }).join('')}
@@ -270,7 +291,7 @@ export function renderWeek(view, ctx, startParam) {
     const keep = e.target.closest('[data-keep]');
     if (keep) {
       plan.keepLeftover(keep.dataset.keep);
-      toast('Gamelle gardée pour le midi.');
+      toast(keep.dataset.keep > days[6] ? 'Gamelle gardée pour lundi midi.' : 'Gamelle gardée pour le midi.');
       return ctx.render();
     }
     if (e.target.closest('[data-keep-all]')) {

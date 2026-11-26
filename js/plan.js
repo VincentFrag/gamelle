@@ -261,8 +261,9 @@ export function singlePortion(day) {
 }
 
 // Toutes les gamelles proposées d'une semaine, acceptées d'un coup.
+// Le lundi midi suivant compte aussi : sa gamelle vient du dimanche soir de cette semaine.
 export function leftoverOffers(start) {
-  return calc.weekDays(start).filter((d) => leftoverOffer(d));
+  return [...calc.weekDays(start), calc.addDays(start, 7)].filter((d) => leftoverOffer(d));
 }
 
 export function keepAllLeftovers(start) {

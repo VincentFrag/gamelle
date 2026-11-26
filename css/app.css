@@ -1199,3 +1199,6 @@ body.is-dragging, body.is-dragging * { -webkit-user-select: none; user-select: n
 .day-tools { display: inline-flex; align-items: center; gap: 4px; }
 .day-head .day-menu { width: 34px; height: 34px; margin: -6px -8px -6px 0; color: var(--ink-3); }
 .day-head { align-items: center; }
+
+/* 1.6.2 : lundi midi (semaine suivante) sous le dimanche */
+.meals .meal[data-day] .meal-slot, .meal.is-next-week .meal-slot { line-height: 1.15; }
