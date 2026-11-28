@@ -1202,3 +1202,9 @@ body.is-dragging, body.is-dragging * { -webkit-user-select: none; user-select: n
 
 /* 1.6.2 : lundi midi (semaine suivante) sous le dimanche */
 .meals .meal[data-day] .meal-slot, .meal.is-next-week .meal-slot { line-height: 1.15; }
+
+/* Nouveautés (v1.7) */
+.new-dot { display: inline-block; flex: none; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--accent); vertical-align: 2px; }
+.news .block-title small { font-weight: 400; color: var(--ink-3); margin-left: 6px; }
+.news-tag { font-size: .75em; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--bg, #fff); vertical-align: 1px; }
+.news ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }

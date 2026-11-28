@@ -8,6 +8,11 @@ import { pickIngredient } from './recipes.js';
 import { renderAliments } from './aliments.js';
 import { priceTag } from './common.js';
 import { weightSheet } from './today.js';
+import { NEWS, LATEST } from '../data/news.js';
+
+const NEWS_KEY = 'gamelle.newsSeen';
+function newsSeen() { try { return localStorage.getItem(NEWS_KEY); } catch { return LATEST; } }
+function markNewsSeen() { try { localStorage.setItem(NEWS_KEY, LATEST); } catch {} }
 
 export function renderMore(view, ctx) {
   const tg = calc.targets();
@@ -19,11 +24,13 @@ export function renderMore(view, ctx) {
     ['placard', 'cart', 'Fonds de placard', 'Achats réguliers : yaourts, huile, farine…'],
     ['compte', 'sync', 'Compte et synchronisation', sync.state.email || (sync.isConfigured() ? 'Non connecté' : 'Sur cet appareil')],
     ['sauvegarde', 'save', 'Sauvegarde', 'Exporter ou importer tes données'],
+    ['nouveautes', 'spark', 'Nouveautés', `Ce qui change à chaque mise à jour (version ${NEWS[0].v})`],
     ['aide', 'help', 'Aide et sources', 'Comment sont faits les calculs'],
   ];
+  const unseen = newsSeen() !== LATEST;
   view.innerHTML = `
     ${ctx.pageHead('Plus')}
-    <div class="list menu-big">${rows.map(([href, ic, l, sub]) => `<a class="list-row" href="#/${href}">${icon(ic)}<span class="list-main">${esc(l)}<small>${esc(sub)}</small></span>${icon('chevron', 'row-chevron')}</a>`).join('')}</div>
+    <div class="list menu-big">${rows.map(([href, ic, l, sub]) => `<a class="list-row" href="#/${href}">${icon(ic)}<span class="list-main">${esc(l)}<small>${esc(sub)}</small></span>${href === 'nouveautes' && unseen ? '<i class="new-dot" aria-label="nouveau"></i>' : ''}${icon('chevron', 'row-chevron')}</a>`).join('')}</div>
     <section class="block">
       <h2 class="block-title">Apparence</h2>
       <div class="seg" role="radiogroup" aria-label="Thème">
@@ -273,10 +280,18 @@ export function renderAccount(view, ctx) {
           <button class="btn primary" data-sync>${icon('sync')}<span>Synchroniser maintenant</span></button>
           <button class="btn" data-out>Se déconnecter</button>
         </div></section>
+        <form class="block form" data-pass>
+          <h2 class="block-title">Changer mon mot de passe</h2>
+          <input type="email" name="email" autocomplete="username" value="${esc(st.email || '')}" hidden>
+          <label class="field"><span>Nouveau mot de passe</span><input type="password" name="p1" autocomplete="new-password" minlength="8" required></label>
+          <label class="field"><span>Encore une fois</span><input type="password" name="p2" autocomplete="new-password" minlength="8" required></label>
+          <p class="block-sub">8 caractères minimum. Il change aussi pour Fonte, qui utilise le même compte.</p>
+          <button class="btn primary" type="submit">Changer le mot de passe</button>
+        </form>
         <p class="block-sub">C’est le même compte que Fonte, mais les données de Gamelle restent à part.</p>`;
     } else {
       body = `<form class="block form" data-login>
-        <p>Connecte-toi avec le compte que tu utilises déjà dans Fonte. Gamelle te demande ta connexion une fois par appareil, indépendamment de Fonte.</p>
+        <p>Connecte-toi avec l’email et le mot de passe de ton compte. Gamelle te demande ta connexion une fois par appareil.</p>
         <label class="field"><span>Adresse email</span><input type="email" name="email" autocomplete="username" autocapitalize="off" required value="${esc(email)}"></label>
         <label class="field"><span>Mot de passe</span><input type="password" name="password" autocomplete="current-password" required></label>
         <button class="btn primary" type="submit">Se connecter</button>
@@ -287,6 +302,27 @@ export function renderAccount(view, ctx) {
 
   view.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (e.target.matches('[data-pass]')) {
+      const f = formData(e.target);
+      if (f.p1 !== f.p2) { toast('Les deux mots de passe ne sont pas identiques.', { kind: 'error', duration: 5000 }); return; }
+      const btn = e.target.querySelector('[type=submit]');
+      btn.disabled = true;
+      try {
+        await sync.changePassword(f.p1);
+        e.target.reset();
+        toast('Mot de passe changé.');
+      } catch (err) {
+        const m = err?.message || String(err);
+        let msg = 'Impossible de changer le mot de passe. Réessaie plus tard.';
+        if (/different from the old|same/i.test(m)) msg = 'C’est déjà ton mot de passe actuel.';
+        else if (/weak|short|at least|characters/i.test(m)) msg = 'Mot de passe trop faible : prends-en un plus long.';
+        else if (/reauth|recent/i.test(m)) msg = 'Pour des raisons de sécurité, déconnecte-toi, reconnecte-toi, puis réessaie.';
+        else if (/fetch|network/i.test(m)) msg = 'Pas de connexion au serveur. Réessaie avec du réseau.';
+        toast(msg, { kind: 'error', duration: 6000 });
+      }
+      btn.disabled = false;
+      return;
+    }
     if (!e.target.matches('[data-login]')) return;
     const btn = e.target.querySelector('[type=submit]');
     btn.disabled = true;
@@ -319,6 +355,20 @@ export function renderAccount(view, ctx) {
     }
   });
   draw();
+}
+
+// ---------- Nouveautés ----------
+export function renderNews(view, ctx) {
+  const df = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
+  const seen = newsSeen();
+  const seenIdx = NEWS.findIndex((n) => n.v === seen);
+  view.innerHTML = `
+    ${ctx.pageHead('Nouveautés', { back: '/plus' })}
+    ${NEWS.map((n, i) => `<section class="block news">
+      <h2 class="block-title">Version ${esc(n.v)} <small>${esc(df.format(new Date(n.date + 'T12:00:00')))}</small>${(seenIdx === -1 ? i === 0 : i < seenIdx) ? ' <span class="news-tag">nouveau</span>' : ''}</h2>
+      <ul>${n.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+    </section>`).join('')}`;
+  markNewsSeen();
 }
 
 // ---------- Sauvegarde ----------

@@ -12,10 +12,10 @@ import { renderBilan } from './views/bilan.js';
 import { renderHave, renderWhat, renderPantry } from './views/have.js';
 import { renderAliments } from './views/aliments.js';
 import {
-  renderMore, renderProfile, renderPrefs, renderPrices, renderAccount, renderBackup, renderHelp,
+  renderMore, renderProfile, renderPrefs, renderPrices, renderAccount, renderBackup, renderHelp, renderNews,
 } from './views/more.js';
 
-const APP_VERSION = '1.6.2';
+const APP_VERSION = '1.7.0';
 
 const routes = [
   [/^\/semaine$/, renderWeek, 'semaine'],
@@ -40,6 +40,7 @@ const routes = [
   [/^\/compte$/, renderAccount, 'plus'],
   [/^\/sauvegarde$/, renderBackup, 'plus'],
   [/^\/aide$/, renderHelp, 'plus'],
+  [/^\/nouveautes$/, renderNews, 'plus'],
 ];
 
 const NAV = [
@@ -463,7 +464,7 @@ function announceUpdate() {
   try {
     if (sessionStorage.getItem(UPDATED_KEY)) {
       sessionStorage.removeItem(UPDATED_KEY);
-      toast(`Gamelle mise à jour (version ${APP_VERSION}).`, { duration: 2500 });
+      toast(`Gamelle mise à jour (version ${APP_VERSION}).`, { duration: 6000, action: 'Nouveautés', onAction: () => { location.hash = '#/nouveautes'; } });
     }
   } catch {}
 }
