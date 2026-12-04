@@ -876,6 +876,7 @@ export async function mealActions(day, slot, ctx) {
   items.push({ label: 'Me proposer une recette', value: 'suggest', icon: 'shuffle' });
   if (m && main) items.push({ label: m.dessert || m.cake ? 'Changer le dessert' : 'Ajouter un dessert', value: 'dessert', icon: 'add' });
   if (m && (plan.isCooked(m) || m.kind === 'reste') && (main || m.kind === 'recette')) items.push({ label: 'Portions', value: 'portions', icon: 'sliders' });
+  if (main) items.push({ label: 'Produit du commerce (plat préparé, sandwich…)', value: 'product', icon: 'search' });
   items.push({ label: 'Commande (Uber Eats…)', value: 'uber', icon: 'bike' });
   items.push({ label: 'Repas libre (resto, invité…)', value: 'libre', icon: 'fork' });
   if (m && !plan.moveBlock(m)) items.push({ label: 'Déplacer à un autre jour', value: 'move', icon: 'next' });
@@ -891,7 +892,7 @@ export async function mealActions(day, slot, ctx) {
     if (mv) { mv.top = true; mv.short = 'Déplacer'; }
     const rm = items.find((it) => it.value === 'remove');
     if (rm) { rm.top = true; rm.short = 'Retirer'; }
-    const keepVisible = new Set(['open', 'done', 'leftover', 'prep', 'dessert', 'libre', 'uber']);
+    const keepVisible = new Set(['open', 'done', 'leftover', 'prep', 'dessert', 'libre', 'uber', 'product']);
     for (const it of items) if (!it.top && !keepVisible.has(it.value)) it.more = true;
   }
   const choice = await menuSheet(label, items);
@@ -919,6 +920,21 @@ export async function mealActions(day, slot, ctx) {
       break;
     }
     case 'what': ctx.go(`/quoi?day=${day}&slot=${slot}`); break;
+    case 'product': {
+      const r = await productSheet({ title: 'Produit du commerce', recent: recentFree(), meal: true });
+      if (!r) break;
+      const ing = food.ingredient(r.id);
+      const st = food.sumOf([[r.id, r.qty]]);
+      const r1 = (x) => Math.round(x * 10) / 10;
+      plan.setMeal(day, slot, {
+        kind: 'libre',
+        label: `${ing?.name || 'Produit du commerce'}${ing?.unit === 'pc' ? '' : ` (${calc.fmt0(r.qty)} g)`}`,
+        cost: st.cost ? Math.round(st.cost * 100) / 100 : undefined,
+        kcal: Math.round(st.kcal), p: r1(st.p), c: r1(st.c), f: r1(st.f),
+      });
+      toast(`${ing?.name || 'Produit'} ajouté : ${calc.fmt0(st.kcal)} kcal. Touche le repas pour ajuster ou mettre le prix.`);
+      break;
+    }
     case 'free': {
       const r = await freeMealSheet(day, slot);
       if (r === 'more') return mealActions(day, slot, ctx);

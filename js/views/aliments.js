@@ -156,18 +156,18 @@ function perPortion(it) {
   return `${what} : ${it.kcal != null ? `${calc.fmt0(it.kcal * k)} kcal` : 'kcal ?'}, ${calc.fmt1((it.p ?? 0) * k)} g prot., ${calc.fmt1((it.c ?? 0) * k)} g gluc., ${calc.fmt1((it.f ?? 0) * k)} g lip.`;
 }
 
-export async function productSheet({ title = 'Craquage', recent = [] } = {}) {
+export async function productSheet({ title = 'Craquage', recent = [], meal = false } = {}) {
   let hits = [];
   const mine = recent.map((id) => food.ingredient(id)).filter(Boolean);
   const res = await openSheet({
     title,
     wide: true,
     top: `<form class="off-form" data-search>
-        <label class="search"><span class="sr-only">Produit ou code-barres</span><input type="search" name="q" placeholder="Ex. : Kinder Bueno, Pringles, Magnum" autocomplete="off" enterkeyhint="search" autofocus></label>
+        <label class="search"><span class="sr-only">Produit ou code-barres</span><input type="search" name="q" placeholder="${meal ? 'Ex. : lasagnes Picard, sandwich poulet' : 'Ex. : Kinder Bueno, Pringles, Magnum'}" autocomplete="off" enterkeyhint="search" autofocus></label>
         <button class="btn primary" type="submit">${icon('search')} Chercher</button>
       </form>`,
     body: `<p class="field-help">Cherche un produit du commerce par son nom ou son code-barres : calories et macros viennent d’Open Food Facts, par portion quand le paquet l’indique.</p>
-      ${mine.length ? `<h3 class="group-title">Tes craquages récents</h3><div class="list off-list">${mine.map((i) => `<button type="button" class="list-row" data-mine="${esc(i.id)}"><span class="list-main">${esc(i.name)}<small>${i.unit === 'pc' && i.pw ? `1 portion (${calc.fmt0(i.pw)} g) : ${calc.fmt0((i.kcal * i.pw) / 100)} kcal` : `${calc.fmt0(i.kcal)} kcal pour 100 g`}</small></span>${icon('add')}</button>`).join('')}</div>` : ''}
+      ${mine.length ? `<h3 class="group-title">${meal ? 'Tes produits récents' : 'Tes craquages récents'}</h3><div class="list off-list">${mine.map((i) => `<button type="button" class="list-row" data-mine="${esc(i.id)}"><span class="list-main">${esc(i.name)}<small>${i.unit === 'pc' && i.pw ? `1 portion (${calc.fmt0(i.pw)} g) : ${calc.fmt0((i.kcal * i.pw) / 100)} kcal` : `${calc.fmt0(i.kcal)} kcal pour 100 g`}</small></span>${icon('add')}</button>`).join('')}</div>` : ''}
       <div data-off-results></div>`,
     onMount(el, api) {
       const box = el.querySelector('[data-off-results]');
@@ -200,7 +200,10 @@ export async function productSheet({ title = 'Craquage', recent = [] } = {}) {
   if (!res) return null;
   const id = res.id || saveProduct(res.hit);
   const ing = food.ingredient(id);
-  return { id, qty: ing.unit === 'pc' ? 1 : 30 };
+  if (ing.unit === 'pc') return { id, qty: 1 };
+  // Un repas : le paquet entier si on connaît son poids, sinon 300 g
+  const pack = calc.parseNum(String(res.hit?.quantity || '').match(/(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b/i)?.[1]);
+  return { id, qty: meal ? (pack >= 50 && pack <= 1500 ? pack : 300) : 30 };
 }
 
 // ---------- Créer ou modifier un aliment perso ----------

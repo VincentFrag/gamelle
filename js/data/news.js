@@ -1,6 +1,9 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.12.0', date: '2026-12-04', items: [
+    'Midi ou soir, « Produit du commerce » dans le menu d’un repas : cherche un plat préparé ou un sandwich par son nom ou son code-barres, ses calories et macros viennent d’Open Food Facts.',
+  ] },
   { v: '1.11.0', date: '2026-12-04', items: [
     'Écran Recettes réorganisé : en haut, le type de recette (Plats, Petits-déj, Collations, Desserts, Gâteaux, Sauces, Mes recettes) ; en dessous, des critères à combiner (Végétarien + 25 min max, par exemple).',
     'Bouton « Nouvelle » bien visible pour créer ta recette.',
