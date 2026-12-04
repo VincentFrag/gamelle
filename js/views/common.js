@@ -881,6 +881,19 @@ export async function mealActions(day, slot, ctx) {
   if (m && !plan.moveBlock(m)) items.push({ label: 'Déplacer à un autre jour', value: 'move', icon: 'next' });
   if (m) items.push({ label: 'Retirer ce repas', value: 'remove', icon: 'trash', danger: true });
 
+  // 4 actions principales en gros boutons, le reste sous « Plus d'options »
+  if (m) {
+    const first = items.find((it) => it.value === 'cook') || items.find((it) => it.value === 'free' || it.value === 'compo') || items.find((it) => it.value === 'open');
+    if (first) { first.top = true; first.short = first.value === 'cook' ? 'Cuisiner' : first.value === 'open' ? 'Recette' : 'Modifier'; }
+    const pick = items.find((it) => it.value === 'pick');
+    if (pick) { pick.top = true; pick.short = 'Remplacer'; }
+    const mv = items.find((it) => it.value === 'move');
+    if (mv) { mv.top = true; mv.short = 'Déplacer'; }
+    const rm = items.find((it) => it.value === 'remove');
+    if (rm) { rm.top = true; rm.short = 'Retirer'; }
+    const keepVisible = new Set(['open', 'done', 'leftover', 'prep', 'dessert', 'libre', 'uber']);
+    for (const it of items) if (!it.top && !keepVisible.has(it.value)) it.more = true;
+  }
   const choice = await menuSheet(label, items);
   if (!choice) return;
   switch (choice) {

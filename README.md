@@ -7,17 +7,17 @@ Application web installable (PWA) pour téléphone, tablette et ordinateur, peti
 - **composer une assiette** simple (féculent, protéine, légume, **sauce légère**), ajouter un **dessert** à un repas, ou prévoir un **gâteau de la semaine** mangé en parts ;
 - cocher **ce qu'on a** au frigo, au congélateur et au placard, et voir **ce qu'on peut cuisiner avec** ;
 - suivre les **calories et les macros** (protéines, glucides, lipides) par repas et par jour, face à un objectif calculé ;
-- connaître le **prix** de chaque repas, de la journée, de la semaine et du mois, et l'**argent économisé** par rapport aux commandes en livraison ;
+- connaître le **prix** de chaque repas, de la journée, de la semaine et du mois, et, si on coche l'option, l'**argent économisé** par rapport aux commandes en livraison ;
 - obtenir la **liste de courses**, groupée par rayon et arrondie aux conditionnements du commerce, en retirant ce qu'on a déjà en **réserve**, avec les **fonds de placard** à racheter chaque semaine ou chaque mois ;
 - suivre les **recettes** pas à pas en **mode cuisine** (écran allumé, minuteurs) ;
-- ne pas oublier sa **créatine**, son **shaker de whey** et **ses propres rappels** (vitamines, magnésium, médicament…) : la carte « Aujourd'hui » reste en couleur tant qu'ils ne sont pas cochés, avec la série en cours et les 7 derniers jours. Le shaker compte dans les calories et protéines du jour ;
+- ne pas oublier ses **rappels du jour**, tous facultatifs : **créatine**, **shaker de whey** ou **les siens** (vitamines, magnésium, médicament…) : la carte « Aujourd'hui » reste en couleur tant qu'ils ne sont pas cochés, avec la série en cours et les 7 derniers jours. Le shaker compte dans les calories et protéines du jour ;
 - choisir son **objectif** : perdre, maintenir ou **prendre du poids**. Les calories visées et les propositions suivent (pas de soirs légers et une collation en plus en prise de poids), et le Bilan dit si le rythme est le bon ;
 - passer en **petit budget** pour une fin de mois difficile (à la main, ou automatiquement les 10 derniers jours du mois) : des plats équilibrés autour de 1,50 à 2 € la portion, en partant de ce qu'on a ;
 - recevoir un petit **coup de pouce** quand on a la flemme de cuisiner, avec les options les plus rapides ;
 - **ajouter un aliment** en le cherchant sur **Open Food Facts** (par nom ou code-barres) : calories et macros se remplissent seules ;
 - noter son **poids** (une pesée par jour, avec la liste des pesées, la moyenne sur 7 jours et la tendance). Les pesées de Gamelle restent dans Gamelle : rien n'est partagé avec Fonte.
 
-L'app contient plus de trente plats (dont 5 plats petit budget et des versions maison de plats qu'on commande : burger, tikka masala, poke bowl, pizza…), 6 sauces légères, 11 desserts simples, 6 gâteaux et desserts de la semaine, des petits-déjeuners, des collations et plus de 130 aliments. On peut ajouter ses propres recettes et aliments.
+L'app contient près de soixante plats, dont 24 végétariens (dont 5 plats petit budget et des versions maison de plats qu'on commande : burger, tikka masala, poke bowl, pizza…), 6 sauces légères, 11 desserts simples, 6 gâteaux et desserts de la semaine, des petits-déjeuners, des collations et plus de 130 aliments. On peut ajouter ses propres recettes et aliments.
 
 ---
 

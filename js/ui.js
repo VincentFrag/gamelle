@@ -200,15 +200,28 @@ export function confirmSheet(title, message, { ok = 'Confirmer', danger = false 
   }).then(Boolean);
 }
 
-// Menu d'actions simple. items : [{label, value, danger}]
+// Menu d'actions. items : [{label, value, icon, danger, top, more}]
+// top : gros bouton en haut (4 au plus) ; more : rangé sous « Plus d'options ».
 export function menuSheet(title, items) {
+  const row = (it) => `<button class="menu-item ${it.danger ? 'is-danger' : ''}" data-menu="${items.indexOf(it)}">${it.icon ? icon(it.icon) : ''}<span>${esc(it.label)}</span></button>`;
+  const top = items.filter((it) => it.top);
+  const mid = items.filter((it) => !it.top && !it.more);
+  const more = items.filter((it) => !it.top && it.more);
   return openSheet({
     title,
-    body: `<div class="menu-list">${items
-      .map((it, i) => `<button class="menu-item ${it.danger ? 'is-danger' : ''}" data-menu="${i}">${it.icon ? icon(it.icon) : ''}<span>${esc(it.label)}</span></button>`)
-      .join('')}</div>`,
+    body: `${top.length ? `<div class="menu-top">${top.map((it) => `<button class="menu-tile ${it.danger ? 'is-danger' : ''}" data-menu="${items.indexOf(it)}">${it.icon ? icon(it.icon) : ''}<span>${esc(it.short || it.label)}</span></button>`).join('')}</div>` : ''}
+      ${mid.length ? `<div class="menu-list">${mid.map(row).join('')}</div>` : ''}
+      ${more.length ? `<button class="menu-more" data-more aria-expanded="false">${icon('down')}<span>Plus d’options</span></button><div class="menu-list" data-more-list hidden>${more.map(row).join('')}</div>` : ''}`,
     onMount(el, api) {
       el.addEventListener('click', (e) => {
+        const m = e.target.closest('[data-more]');
+        if (m) {
+          const list = el.querySelector('[data-more-list]');
+          list.hidden = !list.hidden;
+          m.setAttribute('aria-expanded', String(!list.hidden));
+          m.hidden = true;
+          return;
+        }
         const b = e.target.closest('[data-menu]');
         if (b) api.close(items[Number(b.dataset.menu)].value);
       });
@@ -226,8 +239,13 @@ export function toast(message, { action, onAction, duration = 3500, kind = '' } 
     host.setAttribute('aria-live', 'polite');
     document.body.appendChild(host);
   }
+  // Un seul message à la fois : le nouveau remplace les anciens. Un message avec bouton
+  // (« Annuler »…) reste tant qu'un autre message avec bouton ne le remplace pas.
+  for (const old of host.querySelectorAll('.toast:not(.out)')) {
+    if (action || !old.classList.contains('has-action')) old.remove();
+  }
   const t = document.createElement('div');
-  t.className = `toast ${kind}`;
+  t.className = `toast ${kind} ${action ? 'has-action' : ''}`;
   t.innerHTML = `<span>${esc(message)}</span>${action ? `<button class="toast-btn">${esc(action)}</button>` : ''}`;
   host.appendChild(t);
   const remove = () => {

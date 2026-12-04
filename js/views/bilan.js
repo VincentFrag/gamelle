@@ -56,14 +56,14 @@ export function renderBilan(view, ctx) {
       </div>
     </div>
 
-    <section class="saved-hero">
+    ${s.compare ? `<section class="saved-hero">
       ${sav && sav.days ? `
         <p class="saved-kicker">${sav.saved >= 0 ? 'Économisé par rapport à tes commandes' : 'Dépensé en plus par rapport à tes habitudes'}</p>
         <p class="saved-amount">${priceTag(Math.abs(sav.saved), { big: true, cls: sav.saved >= 0 ? 'is-saved' : 'is-uber' })}</p>
         <p class="saved-detail">Sur ${sav.days} jour${sav.days > 1 ? 's' : ''} suivi${sav.days > 1 ? 's' : ''}, tu aurais commandé environ ${calc.fmt1(sav.baseline)} fois. Tu as commandé ${sav.uber} fois. Un repas maison t’a coûté ${esc(calc.fmtEur(sav.homeAvg))}, contre ${esc(calc.fmtEur(s.uber.avg))} en livraison.</p>
         ${total && total.days ? `<p class="saved-total">Depuis le début : <b>${esc(calc.fmtEur0(total.saved))}</b>${perYear ? `. À ce rythme, environ ${esc(calc.fmtEur0(perYear))} par an.` : '.'}</p>` : ''}`
         : `<p class="saved-kicker">Économies</p><p class="saved-detail">Le compteur démarre dès qu’une journée passée contient des repas. Il compare à ton rythme d’avant : ${calc.fmt1(s.uber.perWeek)} commande${s.uber.perWeek > 1 ? 's' : ''} par semaine à ${esc(calc.fmtEur(s.uber.avg))} (<a href="#/preferences">modifier</a>).</p>`}
-    </section>
+    </section>` : ''}
 
     <section class="block">
       <h2 class="block-title">Dépenses</h2>

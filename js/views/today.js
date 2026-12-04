@@ -75,25 +75,22 @@ export function todayCard(today = calc.localDay()) {
   const actions = `<button class="pill-btn" data-weigh>${icon('scale')}<span>${w ? `<b>${esc(calc.fmt1(w))}</b> kg aujourd’hui` : 'Noter mon poids'}</span></button>
       <button class="pill-btn is-flemme" data-flemme>${icon('pot')}<span>J’ai la flemme</span></button>
       <button class="pill-btn is-crack" data-crack-day="${today}">${icon('spark')}<span>${(log.snacks || []).length ? `Craquage : <b>${calc.fmt0(food.sumOf(log.snacks).kcal)}</b> kcal` : 'Craquage'}</span></button>`;
-  // Tout est pris : la carte se fait discrète, sur une seule rangée.
-  if (items.length && !pending.length) {
-    const cs = h.creatine ? habits.creatineStreak(today) : 0;
-    return `<section class="today is-clear is-compact" aria-label="Aujourd’hui">
-      <div class="today-line">
-        ${h.creatine ? `<button class="pill-btn is-done" data-habit="creatine" aria-pressed="true">${icon('check')}<span>Créatine${cs > 1 ? `, <b>${cs}</b> jours` : ''}</span></button>` : ''}
-        ${h.whey ? `<button class="pill-btn is-done" data-habit="whey" aria-pressed="true">${icon('check')}<span>Whey${n > 1 ? ` ×${n}` : ''}</span></button><button class="icon-btn small" data-shake-add aria-label="Ajouter un shaker">${icon('add')}</button>` : ''}
-        ${habits.customList(s).map((c) => `<button class="pill-btn is-done" data-habit-c="${esc(c.id)}" aria-pressed="true">${icon('check')}<span>${esc(c.name)}</span></button>`).join('')}
-        ${actions}
-      </div>
-    </section>`;
+  // Carte compacte : une pastille par rappel, jaune à cocher, verte quand c'est fait.
+  const pills = [];
+  const pill = (attr, on, ic, name, streak, title) => `<button class="pill-btn ${on ? 'is-done' : 'is-todo'}" ${attr} aria-pressed="${on}" title="${esc(title)}">${icon(on ? 'check' : ic)}<span>${esc(name)}${on && streak > 1 ? `, <b>${streak}</b> j` : ''}</span></button>`;
+  if (h.creatine) pills.push(pill('data-habit="creatine"', log.creatine === true, 'scoop', 'Créatine', habits.creatineStreak(today), `Créatine : ${h.dose}`));
+  if (h.whey) {
+    const on = n > 0;
+    pills.push(pill('data-habit="whey"', on, 'shaker', on && n > 1 ? `Whey ×${n}` : 'Whey', habits.wheyStreak(today), `Shaker de whey : ${h.wheyG} g, ${calc.fmt0(shake.p)} g de protéines${inMeal ? ' (dans ton petit-déj)' : ''}`)
+      + (on ? `<button class="icon-btn small" data-shake-add aria-label="Ajouter un shaker">${icon('add')}</button>` : ''));
   }
-  return `<section class="today ${pending.length ? 'is-pending' : 'is-clear'}" aria-label="Aujourd’hui">
-    <header class="today-head">
-      <h2>Aujourd’hui</h2>
-      <span class="today-state">${pending.length ? `${pending.length === 1 ? 'Une chose' : `${pending.length} choses`} à prendre` : ''}</span>
-    </header>
-    ${items.length ? `<div class="habits">${items.join('')}</div>` : ''}
-    <div class="today-actions">${actions}</div>
+  for (const c of habits.customList(s)) {
+    pills.push(pill(`data-habit-c="${esc(c.id)}"`, (log.taken || []).includes(c.id), 'pill', c.name, habits.customStreak(c.id, today), c.dose ? `${c.name} : ${c.dose}` : c.name));
+  }
+  void items;
+  return `<section class="today is-compact ${pending.length ? 'is-pending' : 'is-clear'}" aria-label="Aujourd’hui">
+    ${pending.length ? `<header class="today-head"><h2>Aujourd’hui</h2><span class="today-state">${pending.length === 1 ? 'Un rappel' : `${pending.length} rappels`} à cocher</span></header>` : ''}
+    <div class="today-line">${pills.join('')}${actions}</div>
   </section>`;
 }
 
@@ -224,9 +221,9 @@ export function encouragement(m, s = calc.settings(), when = 'ce soir') {
     `${When}, la version simple suffit. Un repas fait maison même basique, c’est déjà gagné.`,
   ];
   if (r && r.time) out.push(`Ton plat prévu prend ${r.time} minutes. Entre la commande et la livraison, tu attendrais à peu près autant.`);
-  if (st && st.cost < s.uber.avg) out.push(`Cuisiner ${when} te coûte ${calc.fmtEur(st.cost)}. La commande, ce serait autour de ${calc.fmtEur0(s.uber.avg)}.`);
+  if (s.compare && st && st.cost < s.uber.avg) out.push(`Cuisiner ${when} te coûte ${calc.fmtEur(st.cost)}. La commande, ce serait autour de ${calc.fmtEur0(s.uber.avg)}.`);
   if (st && st.p >= 30) out.push(`Ton plat prévu, c’est ${calc.fmt0(st.p)} g de protéines. Après l’entraînement, tes muscles disent merci.`);
-  if (sav && sav.saved >= 5) out.push(`Tu as déjà mis environ ${calc.fmtEur0(sav.saved)} de côté ce mois-ci en cuisinant. ${When} peut en ajouter ${calc.fmtEur0(Math.max(0, s.uber.avg - (st ? st.cost : 3)))}.`);
+  if (s.compare && sav && sav.saved >= 5) out.push(`Tu as déjà mis environ ${calc.fmtEur0(sav.saved)} de côté ce mois-ci en cuisinant. ${When} peut en ajouter ${calc.fmtEur0(Math.max(0, s.uber.avg - (st ? st.cost : 3)))}.`);
   if (m && (m.cooked ?? 1) > (m.portions ?? 1)) out.push('Et en prime, il t’en restera une portion pour la gamelle de demain midi.');
   // les messages chiffrés passent plus souvent
   const numbered = out.slice(5);
@@ -287,7 +284,7 @@ export async function flemmeSheet(ctx) {
       ${home}
       ${cooked ? `<h3 class="group-title">Ou ton plat prévu</h3><div class="list"><button type="button" class="list-row" data-go><span class="list-main">${esc(plan.mealTitle(cooked))}<small>${r ? `${r.time} min` : 'Assiette composée'}</small></span>${icon('chevron', 'row-chevron')}</button></div>` : ''}
       <button type="button" class="btn ghost block flemme-order" data-order>Tant pis, je commande</button>
-      <p class="fine center">Ça arrive. La noter garde ton compteur d’économies honnête.</p>`,
+      <p class="fine center">Ça arrive. ${calc.settings().compare ? 'La noter garde ton compteur d’économies honnête.' : 'Note-la pour que tes calories du jour restent justes.'}</p>`,
     onMount(el, api) {
       el.addEventListener('click', (e) => {
         if (e.target.closest('[data-more]')) {

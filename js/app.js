@@ -1,4 +1,5 @@
 // Point d'entrée : navigation, rendu des écrans, minuteurs de cuisine, écran allumé, mises à jour.
+import { renderWelcome, needsWelcome } from './views/welcome.js';
 import * as store from './store.js';
 import * as sync from './sync.js';
 import * as calc from './calc.js';
@@ -15,7 +16,7 @@ import {
   renderMore, renderProfile, renderPrefs, renderPrices, renderAccount, renderBackup, renderHelp, renderNews, renderInstall,
 } from './views/more.js';
 
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.9.0';
 
 const routes = [
   [/^\/semaine$/, renderWeek, 'semaine'],
@@ -42,6 +43,7 @@ const routes = [
   [/^\/aide$/, renderHelp, 'plus'],
   [/^\/nouveautes$/, renderNews, 'plus'],
   [/^\/installer$/, renderInstall, 'plus'],
+  [/^\/bienvenue$/, renderWelcome, 'semaine'],
 ];
 
 const NAV = [
@@ -105,7 +107,7 @@ function updateNavDot() {
   if (!a) return;
   const n = habits.pending().length;
   a.classList.toggle('has-dot', n > 0);
-  a.setAttribute('aria-label', n ? `Semaine, ${n === 2 ? 'créatine et whey' : 'une habitude'} à prendre aujourd’hui` : 'Semaine');
+  a.setAttribute('aria-label', n ? `Semaine, ${n > 1 ? `${n} rappels` : 'un rappel'} à cocher aujourd’hui` : 'Semaine');
 }
 
 function updateSyncPills() {
@@ -139,6 +141,14 @@ function render() {
   if (!match) {
     location.hash = '/semaine';
     return;
+  }
+  if (path === '/semaine') {
+    let w = false;
+    try { w = needsWelcome(); } catch (e) { console.error(e); }
+    if (w) {
+      location.hash = '/bienvenue';
+      return;
+    }
   }
   for (const a of document.querySelectorAll('[data-nav]')) {
     if (a.dataset.nav === match.tab) a.setAttribute('aria-current', 'page');

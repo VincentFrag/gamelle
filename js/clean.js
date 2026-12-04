@@ -195,6 +195,9 @@ function settings(d) {
     preferMc: d.preferMc === true,
     exclude: strList(d.exclude, 100),
     uber: drop({ avg: num(u.avg, 0, 500) ?? 22, perWeek: num(u.perWeek, 0, 21) ?? 3, kcal: num(u.kcal, 0, 5000, { int: true }) ?? 1100 }),
+    // Comparaison avec les commandes en livraison (économies) : seulement si cochée
+    compare: d.compare === true,
+    onboarded: d.onboarded === true,
     libreKcal: num(d.libreKcal, 0, 5000, { int: true }) ?? 800,
     start: day(d.start),
     // Petit budget (fin de mois) : manuel, ou automatique les 10 derniers jours du mois
@@ -202,8 +205,9 @@ function settings(d) {
     serreAuto: d.serreAuto === true,
     // Habitudes du jour : créatine et shaker de whey
     habits: drop({
-      creatine: h.creatine !== false,
-      whey: h.whey !== false,
+      // Rappels facultatifs : désactivés tant que l'utilisateur ne les a pas cochés
+      creatine: h.creatine === true,
+      whey: h.whey === true,
       wheyG: num(h.wheyG, 5, 100, { int: true }) ?? 30,
       dose: str(h.dose, 30) || '1 scoop',
       // Rappels ajoutés par l'utilisateur (vitamines, médicament, eau…)

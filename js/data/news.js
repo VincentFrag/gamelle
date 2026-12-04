@@ -1,6 +1,15 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.9.0', date: '2026-12-04', items: [
+    'La semaine s’affiche jour par jour : touche un jour dans le bandeau du haut, ou « Tout » pour voir la semaine entière.',
+    'Créatine et whey deviennent des rappels facultatifs, comme les tiens (Plus > Préférences des menus).',
+    'La comparaison avec les commandes en livraison ne s’affiche que si tu coches « Comparer avec mes commandes » dans les préférences.',
+    '23 nouvelles recettes, dont 16 végétariennes : curry de pois chiches, chili sin carne, tofu au sésame, gnocchis ricotta-épinards, butternut-lentilles-chèvre…',
+    'Le menu d’un repas met en avant Cuisiner, Remplacer, Déplacer et Retirer ; le reste est sous « Plus d’options ».',
+    'Carte « Aujourd’hui » plus compacte, bouton « Proposer » écrit en toutes lettres, onglet Plus rangé en 3 groupes, un seul message à la fois.',
+    'Nouveau compte : un premier lancement en 3 étapes pour tout régler.',
+  ] },
   { v: '1.8.0', date: '2026-12-04', items: [
     'Tes propres rappels dans la carte « Aujourd’hui » : vitamines, magnésium, médicament… (Plus > Préférences des menus, « Tes autres rappels »).',
     'Objectif « Prendre » du poids avec un surplus réglable, et « Maintenir » mieux expliqué. En prise de poids, pas de soirs légers et une collation proposée les jours où il manque des calories.',

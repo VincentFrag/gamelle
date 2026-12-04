@@ -153,6 +153,32 @@ function tipSeen() {
   try { return localStorage.getItem(TIP_KEY) === '1'; } catch { return true; }
 }
 
+// Vue « jour » : un jour à la fois, choisi dans le bandeau des 7 jours. Retenue sur l'appareil.
+const MODE_KEY = 'gamelle.weekMode';
+let pickedDay = null;
+function weekMode() {
+  try { return localStorage.getItem(MODE_KEY) === 'semaine' ? 'semaine' : 'jour'; } catch { return 'jour'; }
+}
+function setWeekMode(m) {
+  try { localStorage.setItem(MODE_KEY, m); } catch { /* stockage indisponible */ }
+}
+const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+function dayStrip(days, sel, mode, today, tg) {
+  return `<nav class="day-strip" aria-label="Jours de la semaine">
+    ${days.map((d, i) => {
+      const ds = plan.dayStats(d);
+      const over = tg.ready && ds.n ? ds.kcal / tg.kcal : 0;
+      return `<button class="ds-day ${mode === 'jour' && d === sel ? 'is-on' : ''} ${d === today ? 'is-today' : ''}" data-pick-day="${d}" aria-pressed="${mode === 'jour' && d === sel}">
+        <span class="ds-l">${LETTERS[i]}</span><span class="ds-n">${Number(d.slice(8))}</span>
+        <span class="ds-k">${ds.n ? calc.fmt0(ds.kcal) : '–'}</span>
+        <span class="ds-bar"><i style="width:${Math.min(100, Math.round(over * 100))}%"></i></span>
+      </button>`;
+    }).join('')}
+    <button class="ds-all ${mode === 'semaine' ? 'is-on' : ''}" data-week-mode aria-pressed="${mode === 'semaine'}">${icon('semaine')}<span>Tout</span></button>
+  </nav>`;
+}
+
 export function renderWeek(view, ctx, startParam) {
   const today = calc.localDay();
   const start = startParam ? calc.weekStart(startParam) : calc.weekStart(today);
@@ -170,11 +196,13 @@ export function renderWeek(view, ctx, startParam) {
   const bakes = plan.bakesOfWeek(start);
   const serreFrom = days.find((d) => d >= today && plan.serreOn(d, s));
   const serre = Boolean(serreFrom);
+  const mode = weekMode();
+  if (!pickedDay || !days.includes(pickedDay)) pickedDay = days.includes(today) ? today : days[0];
 
   view.innerHTML = `
     ${ctx.pageHead('Semaine', {
       sub: esc(`Du ${calc.fmtWeek(start)}`),
-      actions: `<button class="icon-btn" data-gen aria-label="Proposer des repas">${icon('shuffle')}</button>`,
+      actions: `<button class="btn small head-btn" data-gen aria-label="Proposer des repas">${icon('shuffle')}<span>Proposer</span></button>`,
     })}
     <div class="week-nav">
       <a class="icon-btn" href="#/semaine/${calc.addDays(start, -7)}" aria-label="Semaine précédente">${icon('back')}</a>
@@ -194,17 +222,18 @@ export function renderWeek(view, ctx, startParam) {
       <div class="figures">
         <div class="figure"><span class="fig-value">${esc(calc.fmtEur(ws.cost).replace(/\s€$/, ''))}<small>€</small></span><span class="fig-label">cette semaine${ws.homeAvg != null ? `, ${esc(calc.fmtEur(ws.homeAvg))} le repas` : ''}</span></div>
         <div class="figure"><span class="fig-value">${calc.fmt0(avgKcal)}<small>kcal</small></span><span class="fig-label">par jour${tg.ready ? `, objectif ${calc.fmt0(tg.kcal)}` : ''}</span></div>
-        ${sav && sav.days ? `<div class="figure is-saved"><span class="fig-value">${esc(calc.fmtEur0(sav.saved).replace(/\s€$/, ''))}<small>€</small></span><span class="fig-label">économisés sur tes commandes</span></div>` : ''}
+        ${s.compare && sav && sav.days ? `<div class="figure is-saved"><span class="fig-value">${esc(calc.fmtEur0(sav.saved).replace(/\s€$/, ''))}<small>€</small></span><span class="fig-label">économisés sur tes commandes</span></div>` : ''}
       </div>`}
     ${offers.length > 1 ? `<div class="offer-banner">${icon('box')}<span>${offers.length} gamelles proposées pour les midis, avec la portion en plus de la veille.</span><button class="btn small primary" data-keep-all>Tout garder</button></div>` : ''}
     ${bakes.length ? `<section class="block bakes"><h2 class="group-title">Dessert de la semaine</h2>${bakes.map((b) => bakeCard(b, today)).join('')}</section>` : ''}
-    <div class="days">
+    ${empty ? '' : dayStrip(days, pickedDay, mode, today, tg)}
+    <div class="days ${mode === 'jour' && !empty ? 'is-one' : ''}">
       ${days.map((d) => {
         const ds = plan.dayStats(d);
         const past = d < today;
         const slots = plan.SLOT_ORDER.filter((sl) => active.includes(sl) || plan.getMeal(d, sl));
         const extra = ['petitdej', 'collation'].filter((sl) => !slots.includes(sl));
-        return `<section class="day ${d === today ? 'is-today' : ''} ${past ? 'is-past' : ''}" id="d-${d}">
+        return `<section class="day ${d === today ? 'is-today' : ''} ${past ? 'is-past' : ''} ${d === pickedDay ? 'is-picked' : ''}" id="d-${d}">
           <header class="day-head">
             <h2>${esc(calc.relDay(d) === calc.fmtDayName(d) ? calc.fmtDayName(d) : `${calc.relDay(d)}, ${calc.fmtDayName(d).toLowerCase()}`)}</h2>
             <span class="day-tools">
@@ -218,7 +247,7 @@ export function renderWeek(view, ctx, startParam) {
         </section>`;
       }).join('')}
     </div>
-    ${!empty && !tipSeen() ? `<p class="drag-tip">${icon('next')} Pour changer un repas de jour, maintiens-le appuyé puis fais-le glisser.</p>` : ''}
+    ${!empty && !tipSeen() ? `<p class="drag-tip">${icon('next')} ${mode === 'jour' ? 'Touche un jour en haut pour le voir. « Tout » affiche la semaine entière, où tu peux maintenir un repas appuyé et le faire glisser vers un autre jour.' : 'Pour changer un repas de jour, maintiens-le appuyé puis fais-le glisser.'}</p>` : ''}
     <div class="row-actions center">
       ${!empty ? `<a class="btn" href="#/courses/${start}">${icon('courses')} Liste de courses</a>` : ''}
       <button class="btn" data-add-bake>${icon('add')} Gâteau ou dessert de la semaine</button>
@@ -272,6 +301,23 @@ export function renderWeek(view, ctx, startParam) {
   };
 
   view.addEventListener('click', async (e) => {
+    const pd = e.target.closest('[data-pick-day]');
+    if (pd) {
+      if (weekMode() === 'jour' && pickedDay === pd.dataset.pickDay) {
+        setWeekMode('semaine');
+      } else {
+        pickedDay = pd.dataset.pickDay;
+        setWeekMode('jour');
+      }
+      ctx.render();
+      if (weekMode() === 'semaine') document.getElementById(`d-${pickedDay}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
+    if (e.target.closest('[data-week-mode]')) {
+      setWeekMode(weekMode() === 'semaine' ? 'jour' : 'semaine');
+      ctx.render();
+      return;
+    }
     if (await todayClick(e, ctx)) return;
     const dr = e.target.closest('[data-dessert-day]');
     if (dr) {

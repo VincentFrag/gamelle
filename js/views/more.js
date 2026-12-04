@@ -16,9 +16,10 @@ function markNewsSeen() { try { localStorage.setItem(NEWS_KEY, LATEST); } catch 
 
 export function renderMore(view, ctx) {
   const tg = calc.targets();
+  const groups = [['Moi', ['profil', 'preferences', 'compte']], ['Ma cuisine', ['prix', 'frigo', 'placard']], ['L’app', ['nouveautes', 'installer', 'aide', 'sauvegarde']]];
   const rows = [
     ['profil', 'user', 'Profil et objectif', tg.ready ? `${calc.fmt0(tg.kcal)} kcal et ${calc.fmt0(tg.p)} g de protéines par jour` : 'À compléter'],
-    ['preferences', 'sliders', 'Préférences des menus', 'Repas, temps, matériel, commandes'],
+    ['preferences', 'sliders', 'Préférences des menus', 'Repas, rappels du jour, temps, matériel, commandes'],
     ['prix', 'euro', 'Aliments et prix', 'Ajoute tes aliments, corrige les prix'],
     ['frigo', 'box', 'Ce que j’ai', 'Frigo, congélateur, placard, et quoi cuisiner avec'],
     ['placard', 'cart', 'Fonds de placard', 'Achats réguliers : yaourts, huile, farine…'],
@@ -31,7 +32,11 @@ export function renderMore(view, ctx) {
   const unseen = newsSeen() !== LATEST;
   view.innerHTML = `
     ${ctx.pageHead('Plus')}
-    <div class="list menu-big">${rows.map(([href, ic, l, sub]) => `<a class="list-row" href="#/${href}">${icon(ic)}<span class="list-main">${esc(l)}<small>${esc(sub)}</small></span>${href === 'nouveautes' && unseen ? '<i class="new-dot" aria-label="nouveau"></i>' : ''}${icon('chevron', 'row-chevron')}</a>`).join('')}</div>
+    ${groups.map(([title, keys]) => {
+      const list = keys.map((k) => rows.find((r) => r[0] === k)).filter(Boolean);
+      return `<h2 class="group-title more-group">${esc(title)}</h2>
+    <div class="list menu-big">${list.map(([href, ic, l, sub]) => `<a class="list-row" href="#/${href}">${icon(ic)}<span class="list-main">${esc(l)}<small>${esc(sub)}</small></span>${href === 'nouveautes' && unseen ? '<i class="new-dot" aria-label="nouveau"></i>' : ''}${icon('chevron', 'row-chevron')}</a>`).join('')}</div>`;
+    }).join('')}
     <section class="block">
       <h2 class="block-title">Apparence</h2>
       <div class="seg" role="radiogroup" aria-label="Thème">
@@ -176,7 +181,7 @@ export function renderPrefs(view, ctx) {
         <label class="switch"><input type="checkbox" name="batch" ${s.batch ? 'checked' : ''}><span>Cuisiner 2 portions le soir<small>Gamelle te propose ensuite de garder la seconde pour le lendemain midi. Rien n’est ajouté sans ton accord.</small></span></label>
 
         <h2 class="block-title">Rappels du jour</h2>
-        <p class="field-help">Dans la carte « Aujourd’hui » de l’écran Semaine. Tant que ce n’est pas coché, la carte reste en couleur et un point s’affiche sur l’onglet Semaine.</p>
+        <p class="field-help">Tous facultatifs. Ceux que tu actives apparaissent dans la carte « Aujourd’hui » de l’écran Semaine : tant qu’ils ne sont pas cochés, la carte reste en couleur et un point s’affiche sur l’onglet Semaine. Sans rappel, la carte ne garde que la pesée, « J’ai la flemme » et le craquage.</p>
         <label class="switch"><input type="checkbox" name="hCreatine" ${s.habits.creatine ? 'checked' : ''}><span>Créatine</span></label>
         <label class="field"><span>Dose de créatine</span><input name="hDose" maxlength="30" value="${esc(s.habits.dose)}" placeholder="1 scoop"></label>
         <label class="switch"><input type="checkbox" name="hWhey" ${s.habits.whey ? 'checked' : ''}><span>Shaker de whey<small>Compté dans les calories et protéines du jour, d’après les valeurs de ta whey (Aliments et prix).</small></span></label>
@@ -208,13 +213,16 @@ export function renderPrefs(view, ctx) {
           <button type="button" class="chip" data-exclude>${icon('add')} Ajouter</button></div>
 
         <h2 class="block-title">Commandes</h2>
-        <p class="field-help">Sert à calculer ce que tu économises. Mets ton rythme d’avant Gamelle.</p>
+        <label class="switch"><input type="checkbox" name="compare" data-compare ${s.compare ? 'checked' : ''}><span>Comparer avec mes commandes en livraison<small>Affiche ce que tu économises en cuisinant plutôt qu’en commandant (Uber Eats, Deliveroo…), dans la Semaine et le Bilan. Désactivé, Gamelle n’en parle pas.</small></span></label>
+        <div data-compare-fields ${s.compare ? '' : 'hidden'}>
+        <p class="field-help">Mets ton rythme d’avant Gamelle.</p>
         <div class="field-row">
           <label class="field"><span>Panier moyen (€)</span><input name="uberAvg" inputmode="decimal" value="${esc(calc.numInput(s.uber.avg))}"></label>
           <label class="field"><span>Commandes par semaine</span><input name="uberPerWeek" inputmode="decimal" value="${esc(calc.numInput(s.uber.perWeek))}"></label>
         </div>
         <label class="field"><span>Calories d’une commande (estimation)</span><input name="uberKcal" inputmode="numeric" value="${esc(s.uber.kcal)}"></label>
         <label class="field"><span>Début du suivi des économies</span><input type="date" name="start" value="${esc(s.start || '')}"></label>
+        </div>
 
         <h2 class="block-title">Cuisine</h2>
         <label class="switch"><input type="checkbox" name="wakeLock" ${s.wakeLock ? 'checked' : ''}><span>Garder l’écran allumé en mode cuisine</span></label>
@@ -238,6 +246,7 @@ export function renderPrefs(view, ctx) {
       },
       serre: f.serre,
       serreAuto: f.serreAuto,
+      compare: f.compare,
       weekdayTime: calc.parseNum(f.weekdayTime) || s.weekdayTime,
       plaisir: calc.parseNum(f.plaisir) ?? s.plaisir,
       leger: calc.parseNum(f.leger) ?? s.leger,
@@ -249,6 +258,9 @@ export function renderPrefs(view, ctx) {
       sound: f.sound,
     });
   };
+  view.addEventListener('change', (e) => {
+    if (e.target.matches('[data-compare]')) view.querySelector('[data-compare-fields]').hidden = !e.target.checked;
+  });
   view.addEventListener('click', async (e) => {
     const box = view.querySelector('[data-custom]');
     if (e.target.closest('[data-hadd]')) {
@@ -564,7 +576,7 @@ export function renderHelp(view, ctx) {
       <p>L’objectif part de la formule de Mifflin-St Jeor multipliée par ton niveau d’activité. Ton poids réel sur quelques semaines reste le meilleur juge : si la tendance ne suit pas, ajuste de 100 à 200 kcal.</p>
       <h2 class="block-title">Prix et économies</h2>
       <p>Les prix sont des moyennes estimées en grande surface. Le coût d’un repas compte seulement ce que tu manges (un tiers de paquet de riz, pas le paquet). La liste de courses, elle, arrondit aux conditionnements du rayon.</p>
-      <p>Les économies comparent tes jours suivis à ton rythme de commandes d’avant : chaque commande évitée est remplacée par le prix moyen d’un repas maison. Si tu commandes autant ou plus qu’avant, le compteur reste à 0 €.</p>
+      <p>Si tu as coché « Comparer avec mes commandes » dans les préférences, les économies comparent tes jours suivis à ton rythme de commandes d’avant : chaque commande évitée est remplacée par le prix moyen d’un repas maison. Si tu commandes autant ou plus qu’avant, le compteur reste à 0 €.</p>
       <h2 class="block-title">Conservation des gamelles</h2>
       <p>Mets la portion du lendemain en boîte et au frigo dès qu’elle a tiédi, dans les 2 heures. Réchauffe-la jusqu’à ce qu’elle soit bien chaude au cœur. Les plats marqués « se congèle » tiennent environ 3 mois au congélateur.</p>
       <h2 class="block-title">Monsieur Cuisine</h2>
