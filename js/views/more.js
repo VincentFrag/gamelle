@@ -575,7 +575,7 @@ const TUTOS = [
   ['3-aujourdhui-et-resto', 'Ta journée et le resto', 'Rappels, pesée, repas au resto et craquage.'],
   ['4-bilan-et-objectif', 'Bilan et objectif', 'Dépenses, économies, calories, poids et objectif.'],
   ['5-premiers-pas', 'Premiers pas', 'Le premier lancement : ton profil, ton objectif, ta semaine.'],
-  ['6-rappels-du-jour', 'Tes rappels du jour', 'Créatine, whey, vitamines : ajouter, compter, cocher.'],
+  ['6-rappels-du-jour', 'Tes rappels du jour', 'Vitamines, compléments : ajouter, modifier, cocher.'],
   ['7-semaine-et-recettes', 'Ta semaine et les recettes', 'Un jour ou toute la semaine, le menu d’un repas, les plats végé.'],
 ];
 
