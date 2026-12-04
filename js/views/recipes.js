@@ -43,6 +43,20 @@ function matches(r, f) {
   }
 }
 
+const GROUPS = [['diner', 'Plats'], ['petitdej', 'Petits-déj'], ['collation', 'Collations'], ['dessert', 'Desserts'], ['lot', 'Gâteaux de la semaine'], ['sauce', 'Sauces']];
+const groupOf = (r) => (food.isLot(r) ? 'lot' : r.cat);
+// Liste rangée par type (plats, desserts…) quand un filtre ou une recherche en mélange plusieurs.
+function grouped(list) {
+  const keys = GROUPS.map(([k]) => k);
+  const used = [...new Set(list.map(groupOf))];
+  if (used.length < 2) return `<div class="list">${list.map((r) => recipeRow(r)).join('')}</div>`;
+  const order = [...GROUPS, ...used.filter((k) => !keys.includes(k)).map((k) => [k, 'Autres'])];
+  return order.map(([k, l]) => {
+    const rs = list.filter((r) => groupOf(r) === k);
+    return rs.length ? `<h2 class="block-title rec-group">${esc(l)} <small>${rs.length}</small></h2><div class="list">${rs.map((r) => recipeRow(r)).join('')}</div>` : '';
+  }).join('');
+}
+
 export function renderRecipes(view, ctx) {
   view.innerHTML = `
     ${ctx.pageHead('Recettes', { actions: `<a class="icon-btn" href="#/recettes/nouvelle" aria-label="Nouvelle recette">${icon('add')}</a>` })}
@@ -62,7 +76,7 @@ export function renderRecipes(view, ctx) {
     const hint = {
       budget: 'Plats équilibrés autour de 1,50 à 2 € la portion, du moins cher au plus cher. Pour une fin de mois difficile, active aussi « Petit budget » (bouton des propositions de la Semaine) : Gamelle les choisira pour toi.', plaisir: 'Tes commandes habituelles, faites maison. Gamelle en glisse au plus une par semaine dans ses propositions (réglable).', sauce: 'Pour relever un plat simple : pâtes ou riz, une protéine, un légume. Le bouton « Ajouter au planning » compose l’assiette.', lot: 'Préparés une fois, mangés en parts dans la semaine. Prix et valeurs par part.', dessert: 'À ajouter à un repas en deux gestes, depuis l’écran Semaine.' }[state.filter];
     view.querySelector('[data-list]').innerHTML = list.length
-      ? `${hint ? `<p class="block-sub">${esc(hint)}</p>` : ''}${state.filter === 'lot' ? `<button class="btn primary add-top" data-my-cake>${icon('add')} Créer mon gâteau</button>` : ''}<p class="list-count">${list.length} recette${list.length > 1 ? 's' : ''}, prix et valeurs ${state.filter === 'lot' ? 'par part' : 'par portion'}</p><div class="list">${list.map((r) => recipeRow(r)).join('')}</div>`
+      ? `${hint ? `<p class="block-sub">${esc(hint)}</p>` : ''}${state.filter === 'lot' ? `<button class="btn primary add-top" data-my-cake>${icon('add')} Créer mon gâteau</button>` : ''}<p class="list-count">${list.length} recette${list.length > 1 ? 's' : ''}, prix et valeurs ${state.filter === 'lot' ? 'par part' : 'par portion'}</p>${grouped(list)}`
       : `<p class="empty">${state.filter === 'perso' && !nq ? 'Tu n’as pas encore créé de recette. Le bouton + en haut permet d’en ajouter une, ou de partir d’une recette existante avec « Dupliquer ».' : 'Aucune recette ne correspond.'}</p>`;
   };
   view.querySelector('[data-q]').addEventListener('input', (e) => { state.q = e.target.value; draw(); });

@@ -1286,3 +1286,5 @@ body.is-dragging, body.is-dragging * { -webkit-user-select: none; user-select: n
 .help-item[open] .help-chev { transform: rotate(180deg); }
 .help-item ul { margin: 0; padding: 0 16px 14px 46px; display: grid; gap: 8px; line-height: 1.5; color: var(--ink-2, var(--ink)); }
 .help-src { margin-top: 16px; }
+.rec-group { margin-top: 18px; display: flex; align-items: baseline; gap: 6px; }
+.rec-group small { font-weight: 500; opacity: .6; font-size: .8em; }

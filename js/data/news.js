@@ -1,6 +1,10 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.10.1', date: '2026-12-04', items: [
+    'Recettes : quand un filtre mélange plusieurs types (Végétarien, 25 min max…), la liste est rangée en Plats, Petits-déj, Collations, Desserts et Sauces.',
+    'Le premier lancement et les vidéos ne cochent plus créatine ni whey d’office.',
+  ] },
   { v: '1.10.0', date: '2026-12-04', items: [
     'Créatine et whey sont maintenant des rappels comme les autres : tu les ajoutes, renommes ou supprimes dans Plus > Préférences des menus.',
     'N’importe quel rappel peut compter dans tes calories et protéines (whey, gainer…). Le + sur la carte « Aujourd’hui » ajoute une prise.',
