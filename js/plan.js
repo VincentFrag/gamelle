@@ -676,7 +676,7 @@ export function generate(start, mode = 'fill') {
     if (freeEvenings.includes(d)) styleOf.set(d, 'plaisir');
   }
   for (const wd of LEGER_DAYS) {
-    if ([...styleOf.values()].filter((x) => x === 'leger').length >= s.leger) break;
+    if ([...styleOf.values()].filter((x) => x === 'leger').length >= (s.goal === 'prise' ? 0 : s.leger)) break;
     const d = days[wd];
     if (freeEvenings.includes(d) && !styleOf.has(d)) styleOf.set(d, 'leger');
   }
@@ -739,7 +739,8 @@ export function generate(start, mode = 'fill') {
   }
 
   // Collation les jours où il manque des calories
-  if (slots.includes('collation') && tg.ready) {
+  // En prise de poids, la collation est proposée même si elle n'est pas prévue chaque jour.
+  if ((slots.includes('collation') || s.goal === 'prise') && tg.ready) {
     const snacks = food.recipes().filter((r) => r.cat === 'collation' && food.usable(r, s));
     const usedSnacks = new Map();
     for (const d of days) {

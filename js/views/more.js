@@ -25,7 +25,8 @@ export function renderMore(view, ctx) {
     ['compte', 'sync', 'Compte et synchronisation', sync.state.email || (sync.isConfigured() ? 'Non connecté' : 'Sur cet appareil')],
     ['sauvegarde', 'save', 'Sauvegarde', 'Exporter ou importer tes données'],
     ['nouveautes', 'spark', 'Nouveautés', `Ce qui change à chaque mise à jour (version ${NEWS[0].v})`],
-    ['aide', 'help', 'Aide et sources', 'Comment sont faits les calculs'],
+    ...(standalone() ? [] : [['installer', 'down', 'Installer sur ton téléphone', 'Comme une vraie app, sur l’écran d’accueil']]),
+    ['aide', 'help', 'Aide et tutoriels', 'Vidéos pour prendre l’app en main, sources des calculs'],
   ];
   const unseen = newsSeen() !== LATEST;
   view.innerHTML = `
@@ -83,13 +84,16 @@ export function renderProfile(view, ctx) {
         <label class="field"><span>Activité</span><select name="activity">${calc.ACTIVITY.map(([v, l, d]) => `<option value="${v}" ${(p.activity || 1.55) === v ? 'selected' : ''}>${esc(l)} : ${esc(d)}</option>`).join('')}</select></label>
         <fieldset class="field"><legend>Objectif</legend>
           <div class="seg" role="radiogroup">
-            ${[['perte', 'Perdre du poids'], ['maintien', 'Maintenir'], ['prise', 'Prendre du muscle']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${s.goal === k}" data-goal="${k}">${l}</button>`).join('')}
+            ${[['perte', 'Perdre'], ['maintien', 'Maintenir'], ['prise', 'Prendre']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${s.goal === k}" data-goal="${k}">${l}</button>`).join('')}
           </div>
         </fieldset>
         ${s.goal === 'perte' ? `<label class="field"><span>Déficit : ${s.deficit} % sous ta dépense</span><input type="range" name="deficit" min="10" max="25" step="5" value="${s.deficit}"></label>
           <p class="field-help">10 à 20 % reste confortable et préserve le muscle. Au-delà, la faim et la fatigue rendent le rythme difficile à tenir, surtout avec de l’endurance.</p>` : ''}
+        ${s.goal === 'prise' ? `<label class="field"><span>Surplus : ${s.surplus} % au-dessus de ta dépense</span><input type="range" name="surplus" min="5" max="20" step="5" value="${s.surplus}"></label>
+          <p class="field-help">5 à 10 % suffit pour prendre surtout du muscle si tu t’entraînes. Plus, tu prends plus vite, mais davantage de gras. Les propositions de la semaine évitent alors les soirs légers et ajoutent une collation les jours où il manque des calories.</p>` : ''}
+        ${s.goal === 'maintien' ? '<p class="field-help">Ton objectif est ta dépense estimée. Le Bilan te dit si ton poids reste stable, et de combien ajuster sinon.</p>' : ''}
         <label class="field"><span>Protéines (g par kg de poids)</span><input name="proteinPerKg" inputmode="decimal" value="${esc(calc.numInput(s.proteinPerKg))}"></label>
-        <p class="field-help">1,6 à 2,2 g/kg est la fourchette usuelle quand on fait de la musculation, la partie haute en période de perte de poids.</p>
+        <p class="field-help">1,6 à 2,2 g/kg est la fourchette usuelle quand on fait de la musculation : la partie haute en période de perte de poids, 1,6 à 2 g/kg suffit pour maintenir ou prendre.</p>
         <label class="field"><span>Objectif de calories imposé (facultatif)</span><input name="kcalOverride" inputmode="numeric" value="${esc(s.kcalOverride ?? '')}" placeholder="Calcul automatique"></label>
         <button class="btn primary" type="submit">Enregistrer</button>
       </form>
@@ -120,6 +124,7 @@ export function renderProfile(view, ctx) {
   });
   view.addEventListener('input', (e) => {
     if (e.target.name === 'deficit') e.target.closest('label').querySelector('span').textContent = `Déficit : ${e.target.value} % sous ta dépense`;
+    if (e.target.name === 'surplus') e.target.closest('label').querySelector('span').textContent = `Surplus : ${e.target.value} % au-dessus de ta dépense`;
   });
   const save = () => {
     const f = formData(view.querySelector('[data-form]'));
@@ -136,6 +141,7 @@ export function renderProfile(view, ctx) {
         activity: calc.parseNum(f.activity),
       },
       deficit: f.deficit ? Number(f.deficit) : s.deficit,
+      surplus: f.surplus ? Number(f.surplus) : s.surplus,
       proteinPerKg: calc.parseNum(f.proteinPerKg) || s.proteinPerKg,
       kcalOverride: calc.parseNum(f.kcalOverride),
     });
@@ -150,6 +156,14 @@ export function renderProfile(view, ctx) {
 }
 
 // ---------- Préférences ----------
+function customRow(c) {
+  return `<div class="custom-habit" data-custom-id="${esc(c.id)}">
+    <label class="field"><span>Nom</span><input data-cname maxlength="40" value="${esc(c.name)}" placeholder="Ex. : Vitamine D"></label>
+    <label class="field"><span>Dose</span><input data-cdose maxlength="30" value="${esc(c.dose)}" placeholder="Ex. : 1 gélule"></label>
+    <button type="button" class="icon-btn" data-hdel aria-label="Retirer ce rappel">${icon('trash')}</button>
+  </div>`;
+}
+
 export function renderPrefs(view, ctx) {
   const draw = () => {
     const s = calc.settings();
@@ -167,6 +181,10 @@ export function renderPrefs(view, ctx) {
         <label class="field"><span>Dose de créatine</span><input name="hDose" maxlength="30" value="${esc(s.habits.dose)}" placeholder="1 scoop"></label>
         <label class="switch"><input type="checkbox" name="hWhey" ${s.habits.whey ? 'checked' : ''}><span>Shaker de whey<small>Compté dans les calories et protéines du jour, d’après les valeurs de ta whey (Aliments et prix).</small></span></label>
         <label class="field"><span>Whey par shaker (g)</span><input name="hWheyG" inputmode="numeric" value="${esc(s.habits.wheyG)}"></label>
+        <h3 class="group-title">Tes autres rappels</h3>
+        <p class="field-help">Vitamines, magnésium, oméga 3, un médicament… Chacun a sa case dans la carte « Aujourd’hui », avec sa série de jours. 8 au maximum.</p>
+        <div class="custom-habits" data-custom>${s.habits.custom.map(customRow).join('')}</div>
+        <button type="button" class="btn small" data-hadd ${s.habits.custom.length >= 8 ? 'hidden' : ''}>${icon('add')} Ajouter un rappel</button>
 
         <h2 class="block-title">Petit budget</h2>
         <label class="switch"><input type="checkbox" name="serre" ${s.serre ? 'checked' : ''}><span>Petit budget maintenant<small>Les propositions privilégient des plats équilibrés au plus bas prix (autour de 1,50 à 2 € la portion), et ce que tu as déjà à la maison. Pas de versions maison.</small></span></label>
@@ -210,7 +228,14 @@ export function renderPrefs(view, ctx) {
     calc.saveSettings({
       slots: { petitdej: f.petitdej, collation: f.collation },
       batch: f.batch,
-      habits: { creatine: f.hCreatine, whey: f.hWhey, dose: f.hDose.trim() || '1 scoop', wheyG: calc.parseNum(f.hWheyG) || s.habits.wheyG },
+      habits: {
+        creatine: f.hCreatine, whey: f.hWhey, dose: f.hDose.trim() || '1 scoop', wheyG: calc.parseNum(f.hWheyG) || s.habits.wheyG,
+        custom: [...view.querySelectorAll('[data-custom-id]')].map((row) => ({
+          id: row.dataset.customId,
+          name: row.querySelector('[data-cname]').value.trim(),
+          dose: row.querySelector('[data-cdose]').value.trim(),
+        })).filter((x) => x.name).slice(0, 8),
+      },
       serre: f.serre,
       serreAuto: f.serreAuto,
       weekdayTime: calc.parseNum(f.weekdayTime) || s.weekdayTime,
@@ -225,6 +250,19 @@ export function renderPrefs(view, ctx) {
     });
   };
   view.addEventListener('click', async (e) => {
+    const box = view.querySelector('[data-custom]');
+    if (e.target.closest('[data-hadd]')) {
+      box.insertAdjacentHTML('beforeend', customRow({ id: store.uuid(), name: '', dose: '' }));
+      box.lastElementChild.querySelector('[data-cname]').focus();
+      view.querySelector('[data-hadd]').hidden = box.children.length >= 8;
+      return;
+    }
+    const del = e.target.closest('[data-hdel]');
+    if (del) {
+      del.closest('[data-custom-id]').remove();
+      view.querySelector('[data-hadd]').hidden = box.children.length >= 8;
+      return;
+    }
     const u = e.target.closest('[data-unexclude]');
     if (u) {
       save();
@@ -371,6 +409,66 @@ export function renderNews(view, ctx) {
   markNewsSeen();
 }
 
+// ---------- Installer (PWA) ----------
+function standalone() {
+  return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+function platform() {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (ios) return /CriOS|FxiOS|EdgiOS/.test(ua) ? 'ios-other' : 'ios';
+  if (/Android/.test(ua)) return 'android';
+  return 'desktop';
+}
+
+let installPrompt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
+
+const STEPS = {
+  ios: ['Ouvre Gamelle dans <strong>Safari</strong>.',
+    'Touche le bouton <strong>Partager</strong> (le carré avec une flèche vers le haut), en bas de l’écran, ou en haut à droite sur iPad. S’il n’apparaît pas, touche d’abord <strong>⋯</strong>.',
+    'Fais défiler et touche <strong>Sur l’écran d’accueil</strong>.',
+    'Laisse <strong>Ouvrir en tant qu’app web</strong> activé, puis touche <strong>Ajouter</strong>.',
+    'Ouvre Gamelle depuis sa nouvelle icône, et connecte-toi une fois dans <strong>Plus > Compte et synchronisation</strong>.'],
+  android: ['Ouvre Gamelle dans <strong>Chrome</strong>.',
+    'Touche le menu <strong>⋮</strong> en haut à droite.',
+    'Touche <strong>Installer l’application</strong> (ou <strong>Ajouter à l’écran d’accueil</strong>), puis <strong>Installer</strong>.',
+    'Ouvre Gamelle depuis sa nouvelle icône, et connecte-toi une fois dans <strong>Plus > Compte et synchronisation</strong>.'],
+  desktop: ['Ouvre Gamelle dans <strong>Chrome</strong> ou <strong>Edge</strong>.',
+    'Clique sur l’icône d’installation à droite de la barre d’adresse (un écran avec une flèche), ou menu <strong>⋮</strong> > <strong>Caster, enregistrer et partager</strong> > <strong>Installer la page en tant qu’application</strong>.',
+    'Gamelle s’ouvre dans sa propre fenêtre et apparaît dans le menu Démarrer (Windows) ou le Launchpad (Mac). Sur Mac avec Safari : menu <strong>Fichier</strong> > <strong>Ajouter au Dock</strong>.'],
+};
+
+export function renderInstall(view, ctx) {
+  const pf = platform();
+  const tabs = [['ios', 'iPhone'], ['android', 'Android'], ['desktop', 'Ordinateur']];
+  let cur = pf === 'ios-other' ? 'ios' : pf;
+  const draw = () => {
+    view.innerHTML = `
+      ${ctx.pageHead('Installer Gamelle', { back: '/plus' })}
+      ${standalone() ? '<section class="block soft"><p><strong>C’est déjà fait :</strong> tu utilises Gamelle installée.</p></section>' : ''}
+      <p class="block-sub">Une fois installée, Gamelle s’ouvre en plein écran depuis une icône, comme une app, et marche même sans réseau. Rien à télécharger dans un store.</p>
+      ${pf === 'ios-other' ? '<section class="block soft"><p>Sur iPhone, l’installation passe par <strong>Safari</strong>. Copie l’adresse de cette page et ouvre-la dans Safari.</p></section>' : ''}
+      ${installPrompt && cur !== 'ios' ? '<button class="btn primary block" data-install>Installer maintenant</button>' : ''}
+      <div class="seg" role="tablist" aria-label="Appareil">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === cur}" aria-checked="${k === cur}" data-pf="${k}">${l}</button>`).join('')}</div>
+      <ol class="install-steps">${STEPS[cur].map((s) => `<li>${s}</li>`).join('')}</ol>
+      <p class="fine">Ton compte et tes données restent les mêmes. Si l’app installée te demande de te connecter, fais-le une fois : tout se synchronise.</p>`;
+  };
+  view.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-pf]');
+    if (t) { cur = t.dataset.pf; draw(); return; }
+    if (e.target.closest('[data-install]') && installPrompt) {
+      installPrompt.prompt();
+      const r = await installPrompt.userChoice.catch(() => null);
+      installPrompt = null;
+      if (r?.outcome === 'accepted') toast('Gamelle est installée.');
+      draw();
+    }
+  });
+  draw();
+}
+
 // ---------- Sauvegarde ----------
 export function renderBackup(view, ctx) {
   view.innerHTML = `
@@ -414,9 +512,32 @@ export function renderBackup(view, ctx) {
 }
 
 // ---------- Aide ----------
+const TUTOS = [
+  ['1-planifier-sa-semaine', 'Planifier ta semaine', 'Proposer les repas, garder les gamelles, déplacer un plat.'],
+  ['2-courses-et-cuisine', 'Courses et cuisine', 'La liste de courses, puis le plat du soir étape par étape.'],
+  ['3-aujourdhui-et-resto', 'Ta journée et le resto', 'Créatine, whey, rappels, pesée, repas au resto et craquage.'],
+  ['4-bilan-et-objectif', 'Bilan et objectif', 'Dépenses, économies, calories, poids et objectif.'],
+];
+
 export function renderHelp(view, ctx) {
+  view.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tuto]');
+    if (!b) return;
+    const [id, title] = TUTOS.find((x) => x[0] === b.dataset.tuto);
+    openSheet({
+      title,
+      body: `<video class="tuto-video" src="docs/tutos/${id}.mp4" autoplay muted loop playsinline controls preload="auto" aria-label="${esc(`Tutoriel : ${title}`)}"></video>`,
+    });
+  });
   view.innerHTML = `
-    ${ctx.pageHead('Aide et sources', { back: '/plus' })}
+    ${ctx.pageHead('Aide et tutoriels', { back: '/plus' })}
+    <p class="block-sub">Des vidéos de moins d’une minute, sans son. Il faut une connexion pour les regarder la première fois.</p>
+    <div class="list">${TUTOS.map(([id, title, desc]) => `
+      <button class="list-row" data-tuto="${id}"><span class="tuto-thumb">${icon('play')}</span>
+        <span class="list-main">${esc(title)}<small>${esc(desc)}</small></span>${icon('chevron', 'row-chevron')}</button>`).join('')}
+      <a class="list-row" href="#/installer"><span class="tuto-thumb is-install">${icon('down')}</span>
+        <span class="list-main">Installer Gamelle sur ton téléphone<small>Une icône sur l’écran d’accueil, en plein écran, même hors ligne.</small></span>${icon('chevron', 'row-chevron')}</a>
+    </div>
     <div class="prose">
       <h2 class="block-title">Le principe</h2>
       <p>Le soir, les plats sont prévus en 2 portions. Gamelle te propose de garder la seconde pour la gamelle du lendemain midi : « Garder » l’ajoute, sinon le plat n’est cuisiné qu’en une portion ou tu prévois autre chose. Gamelle remplit la semaine, calcule les calories, le prix et la liste de courses. Tu changes ce que tu veux en touchant un repas.</p>

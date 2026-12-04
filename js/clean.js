@@ -183,6 +183,7 @@ function settings(d) {
     }),
     goal: oneOf(d.goal, ['perte', 'maintien', 'prise'], 'maintien'),
     deficit: num(d.deficit, 5, 25, { int: true }) ?? 15,
+    surplus: num(d.surplus, 5, 20, { int: true }) ?? 10,
     proteinPerKg: num(d.proteinPerKg, 0.8, 3) ?? 1.8,
     kcalOverride: num(d.kcalOverride, 1000, 6000, { int: true }),
     slots: { petitdej: s.petitdej === true, collation: s.collation === true },
@@ -205,6 +206,10 @@ function settings(d) {
       whey: h.whey !== false,
       wheyG: num(h.wheyG, 5, 100, { int: true }) ?? 30,
       dose: str(h.dose, 30) || '1 scoop',
+      // Rappels ajoutés par l'utilisateur (vitamines, médicament, eau…)
+      custom: (Array.isArray(h.custom) ? h.custom : []).slice(0, 8)
+        .map((x) => (x && id(x.id) ? { id: x.id, name: str(x.name, 40).trim(), dose: str(x.dose, 30).trim() } : null))
+        .filter((x, i, a) => x && x.name && a.findIndex((y) => y.id === x.id) === i),
     }),
     theme: oneOf(d.theme, ['auto', 'light', 'dark'], 'auto'),
     wakeLock: d.wakeLock !== false,
@@ -222,6 +227,9 @@ function weight(d, rid) {
     if (Number.isFinite(raw) && raw >= 20 && raw <= 500) out.weight = Math.round(raw * 10) / 10; // refusé, pas ramené à la limite
   }
   if (d.creatine === true) out.creatine = true;
+  // Rappels personnalisés cochés ce jour-là (identifiants)
+  const tk = strList(d.taken, 8).filter((x) => id(x));
+  if (tk.length) out.taken = tk;
   const sh = num(d.shakes, 0, 5, { int: true });
   if (sh) out.shakes = sh;
   // Craquages de la journée, hors repas : [aliment, quantité]

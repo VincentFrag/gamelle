@@ -56,12 +56,29 @@ export function shakeStats(s = calc.settings()) {
   return { kcal: ing.kcal * k, p: ing.p * k, c: ing.c * k, f: ing.f * k, cost: food.costOf(ing, g), g };
 }
 
+// Rappels personnalisés : { id, name, dose }
+export function customList(s = calc.settings()) {
+  return config(s).custom || [];
+}
+
+export function customTaken(day, cid) {
+  return (store.dayLog(day).taken || []).includes(cid);
+}
+
+export function setCustom(day, cid, on) {
+  const cur = (store.dayLog(day).taken || []).filter((x) => x !== cid);
+  return store.patchDayLog(day, { taken: on ? [...cur, cid] : cur });
+}
+
+export const customStreak = (cid, day) => streak((d) => customTaken(d, cid), day);
+
 // Ce qu'il reste à prendre aujourd'hui (pour le rappel visuel et le point sur l'onglet).
 export function pending(day = calc.localDay(), s = calc.settings()) {
   const h = config(s);
   const out = [];
   if (h.creatine && !creatineTaken(day)) out.push('creatine');
   if (h.whey && !shakes(day)) out.push('whey');
+  for (const c of h.custom || []) if (!customTaken(day, c.id)) out.push(c.id);
   return out;
 }
 

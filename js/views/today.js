@@ -59,6 +59,18 @@ export function todayCard(today = calc.localDay()) {
       <span class="habit-dots" aria-label="7 derniers jours">${dots((d) => habits.shakes(d) > 0, today)}</span>
     </div>`);
   }
+  for (const c of habits.customList(s)) {
+    const on = (log.taken || []).includes(c.id);
+    items.push(`<div class="habit ${on ? 'is-done' : 'is-todo'}">
+      <button class="habit-toggle" data-habit-c="${esc(c.id)}" aria-pressed="${on}">
+        <span class="habit-check">${icon(on ? 'check' : 'pill')}</span>
+        <span class="habit-main"><span class="habit-name">${esc(c.name)}</span>
+          <small>${on ? 'Pris' : c.dose ? `À prendre : ${esc(c.dose)}` : 'À prendre'}</small></span>
+      </button>
+      ${streakText(habits.customStreak(c.id, today))}
+      <span class="habit-dots" aria-label="7 derniers jours">${dots((d) => habits.customTaken(d, c.id), today)}</span>
+    </div>`);
+  }
   const w = log.weight;
   const actions = `<button class="pill-btn" data-weigh>${icon('scale')}<span>${w ? `<b>${esc(calc.fmt1(w))}</b> kg aujourd’hui` : 'Noter mon poids'}</span></button>
       <button class="pill-btn is-flemme" data-flemme>${icon('pot')}<span>J’ai la flemme</span></button>
@@ -70,6 +82,7 @@ export function todayCard(today = calc.localDay()) {
       <div class="today-line">
         ${h.creatine ? `<button class="pill-btn is-done" data-habit="creatine" aria-pressed="true">${icon('check')}<span>Créatine${cs > 1 ? `, <b>${cs}</b> jours` : ''}</span></button>` : ''}
         ${h.whey ? `<button class="pill-btn is-done" data-habit="whey" aria-pressed="true">${icon('check')}<span>Whey${n > 1 ? ` ×${n}` : ''}</span></button><button class="icon-btn small" data-shake-add aria-label="Ajouter un shaker">${icon('add')}</button>` : ''}
+        ${habits.customList(s).map((c) => `<button class="pill-btn is-done" data-habit-c="${esc(c.id)}" aria-pressed="true">${icon('check')}<span>${esc(c.name)}</span></button>`).join('')}
         ${actions}
       </div>
     </section>`;
@@ -77,7 +90,7 @@ export function todayCard(today = calc.localDay()) {
   return `<section class="today ${pending.length ? 'is-pending' : 'is-clear'}" aria-label="Aujourd’hui">
     <header class="today-head">
       <h2>Aujourd’hui</h2>
-      <span class="today-state">${pending.length ? `${pending.length === 2 ? 'Deux choses' : 'Une chose'} à prendre` : ''}</span>
+      <span class="today-state">${pending.length ? `${pending.length === 1 ? 'Une chose' : `${pending.length} choses`} à prendre` : ''}</span>
     </header>
     ${items.length ? `<div class="habits">${items.join('')}</div>` : ''}
     <div class="today-actions">${actions}</div>
@@ -106,6 +119,18 @@ export async function todayClick(e, ctx) {
       if (on) toast(`Shaker noté : ${calc.fmt0(habits.shakeStats().p)} g de protéines ajoutés à ta journée.`);
       else toast('Shaker décoché.', { action: 'Annuler', onAction: () => { habits.setShakes(today, 1); ctx.render(); } });
     }
+    ctx.render();
+    return true;
+  }
+  const hc = e.target.closest('[data-habit-c]');
+  if (hc) {
+    const c = habits.customList().find((x) => x.id === hc.dataset.habitC);
+    if (!c) return true;
+    const on = !habits.customTaken(today, c.id);
+    habits.setCustom(today, c.id, on);
+    const n = habits.customStreak(c.id, today);
+    if (on) toast(n > 1 ? `${c.name} : c’est noté. ${n} jours d’affilée.` : `${c.name} : c’est noté.`);
+    else toast(`${c.name} décoché.`, { action: 'Annuler', onAction: () => { habits.setCustom(today, c.id, true); ctx.render(); } });
     ctx.render();
     return true;
   }

@@ -1208,3 +1208,21 @@ body.is-dragging, body.is-dragging * { -webkit-user-select: none; user-select: n
 .news .block-title small { font-weight: 400; color: var(--ink-3); margin-left: 6px; }
 .news-tag { font-size: .75em; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--bg, #fff); vertical-align: 1px; }
 .news ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+
+/* Rappels personnalisés (v1.8) */
+.custom-habits { display: grid; gap: 8px; margin-bottom: 8px; }
+.custom-habit { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 8px; align-items: end; }
+.custom-habit .field { margin: 0; }
+.custom-habit .icon-btn { margin-bottom: 4px; }
+.pace { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2, rgba(127,127,127,.12)); font-size: .92em; }
+.pace-ok { border-left: 3px solid var(--done); }
+.pace-slow, .pace-fast { border-left: 3px solid var(--record); }
+
+/* Tutoriels et installation (v1.8) */
+[data-tuto] .list-main small { white-space: normal; }
+.tuto-thumb { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: var(--bg, #121815); flex: none; margin-right: 12px; }
+.tuto-thumb .icon { width: 18px; height: 18px; }
+.tuto-thumb.is-install { background: var(--ink-3); }
+.tuto-video { display: block; width: 100%; max-height: 70dvh; object-fit: contain; border-radius: 12px; background: #000; }
+.install-steps { margin: 16px 0; padding-left: 1.4em; display: grid; gap: 12px; line-height: 1.45; }
+.install-steps li::marker { font-weight: 700; color: var(--accent); }

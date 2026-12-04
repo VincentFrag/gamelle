@@ -156,6 +156,25 @@ export function weightTrend(series, days = 28) {
   return den ? num / den : null;
 }
 
+// Rythme conseillé selon l'objectif, en kg par semaine, et verdict sur la tendance mesurée.
+export function paceAdvice(trend, weight, goal = settings().goal) {
+  if (trend == null || !weight) return null;
+  const pct = (trend / weight) * 100; // % du poids par semaine
+  const kg = (x) => fmtSigned(x, 2);
+  if (goal === 'perte') {
+    if (pct > -0.15) return { kind: 'slow', text: `Ton poids baisse peu (${kg(trend)} kg par semaine). Si ça dure 2 à 3 semaines, enlève 100 à 200 kcal à ton objectif, ou vérifie que tout ce que tu manges est bien noté.` };
+    if (pct < -1) return { kind: 'fast', text: `Tu perds vite (${kg(trend)} kg par semaine). Au-delà de 1 % de ton poids par semaine, tu risques de perdre du muscle : ajoute 100 à 200 kcal.` };
+    return { kind: 'ok', text: `Bon rythme : ${kg(trend)} kg par semaine. Entre 0,25 et 1 % de ton poids par semaine, c’est ce qu’on vise.` };
+  }
+  if (goal === 'prise') {
+    if (pct < 0.1) return { kind: 'slow', text: `Ton poids ne monte pas assez (${kg(trend)} kg par semaine). Ajoute 150 à 200 kcal par jour, par exemple une collation de plus ou un shaker avec flocons d’avoine.` };
+    if (pct > 0.5) return { kind: 'fast', text: `Tu prends vite (${kg(trend)} kg par semaine). Au-delà de 0,5 % de ton poids par semaine, c’est surtout du gras : enlève 100 à 200 kcal.` };
+    return { kind: 'ok', text: `Bon rythme : ${kg(trend)} kg par semaine. Entre 0,1 et 0,5 % de ton poids par semaine, la prise reste surtout du muscle si tu t’entraînes.` };
+  }
+  if (Math.abs(pct) <= 0.2) return { kind: 'ok', text: `Ton poids est stable (${kg(trend)} kg par semaine) : ton objectif de calories est le bon.` };
+  return { kind: trend > 0 ? 'fast' : 'slow', text: `Ton poids ${trend > 0 ? 'monte' : 'baisse'} de ${fmtSigned(Math.abs(trend), 2).replace('+', '')} kg par semaine. Pour le stabiliser, ${trend > 0 ? 'enlève' : 'ajoute'} 100 à 200 kcal à ton objectif.` };
+}
+
 // Poids de référence : moyenne 7 jours la plus récente, sinon le poids du profil.
 export function currentWeight() {
   const s = weightSeries();
@@ -186,7 +205,7 @@ export function targets() {
   if (s.kcalOverride) kcal = s.kcalOverride;
   else if (tdee) {
     if (s.goal === 'perte') kcal = tdee * (1 - s.deficit / 100);
-    else if (s.goal === 'prise') kcal = tdee * 1.1;
+    else if (s.goal === 'prise') kcal = tdee * (1 + s.surplus / 100);
     else kcal = tdee;
     kcal = Math.round(kcal / 10) * 10;
   }

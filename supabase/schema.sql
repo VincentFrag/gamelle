@@ -44,6 +44,8 @@ end;
 $$;
 
 grant select, insert, update, delete on public.gamelle     to authenticated;
+-- Les visiteurs non connectés n'ont aucun droit sur la table (en plus des règles RLS).
+revoke all on public.gamelle from anon;
 
 -- ---------------------------------------------------------------------
 -- 3. Trigger de synchronisation

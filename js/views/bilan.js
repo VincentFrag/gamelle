@@ -93,6 +93,7 @@ export function renderBilan(view, ctx) {
         <div class="figure"><span class="fig-value">${esc(calc.fmt1(last.avg))}<small>kg</small></span><span class="fig-label">moyenne sur 7 jours</span></div>
         <div class="figure"><span class="fig-value">${trend == null ? '–' : esc(calc.fmtSigned(trend, 2))}<small>kg</small></span><span class="fig-label">${trend == null ? 'par semaine (dès 4 pesées sur 4 semaines)' : 'par semaine, tendance sur 4 semaines'}</span></div>
       </div>
+ ${(() => { const a = calc.paceAdvice(trend, last.avg); return a ? `<p class="pace pace-${a.kind}">${esc(a.text)}</p>` : ''; })()}
       ${recent.length > 1 ? '<div class="chart-box" data-chart="weight"></div><p class="chart-legend"><span class="lg-dot"></span> pesées <span class="lg-line"></span> moyenne sur 7 jours</p>' : ''}
       <h3 class="group-title">Tes pesées</h3>
       <div class="list weigh-list">${series.slice(-14).reverse().map((x) => `<button class="list-row" data-weigh-day="${x.day}"><span class="list-main">${esc(calc.relDay(x.day) === calc.fmtDayName(x.day) ? calc.fmtLong(x.day) : `${calc.relDay(x.day)}, ${calc.fmtShort(x.day)}`)}</span><span class="weigh-val"><b>${esc(calc.fmt1(x.weight))}</b> kg</span>${icon('chevron', 'row-chevron')}</button>`).join('')}</div>

@@ -10,13 +10,43 @@ Application web installable (PWA) pour téléphone, tablette et ordinateur, peti
 - connaître le **prix** de chaque repas, de la journée, de la semaine et du mois, et l'**argent économisé** par rapport aux commandes en livraison ;
 - obtenir la **liste de courses**, groupée par rayon et arrondie aux conditionnements du commerce, en retirant ce qu'on a déjà en **réserve**, avec les **fonds de placard** à racheter chaque semaine ou chaque mois ;
 - suivre les **recettes** pas à pas en **mode cuisine** (écran allumé, minuteurs) ;
-- ne pas oublier sa **créatine** et son **shaker de whey** : la carte « Aujourd'hui » reste en couleur tant qu'ils ne sont pas cochés, avec la série en cours et les 7 derniers jours. Le shaker compte dans les calories et protéines du jour ;
+- ne pas oublier sa **créatine**, son **shaker de whey** et **ses propres rappels** (vitamines, magnésium, médicament…) : la carte « Aujourd'hui » reste en couleur tant qu'ils ne sont pas cochés, avec la série en cours et les 7 derniers jours. Le shaker compte dans les calories et protéines du jour ;
+- choisir son **objectif** : perdre, maintenir ou **prendre du poids**. Les calories visées et les propositions suivent (pas de soirs légers et une collation en plus en prise de poids), et le Bilan dit si le rythme est le bon ;
 - passer en **petit budget** pour une fin de mois difficile (à la main, ou automatiquement les 10 derniers jours du mois) : des plats équilibrés autour de 1,50 à 2 € la portion, en partant de ce qu'on a ;
 - recevoir un petit **coup de pouce** quand on a la flemme de cuisiner, avec les options les plus rapides ;
 - **ajouter un aliment** en le cherchant sur **Open Food Facts** (par nom ou code-barres) : calories et macros se remplissent seules ;
 - noter son **poids** (une pesée par jour, avec la liste des pesées, la moyenne sur 7 jours et la tendance). Les pesées de Gamelle restent dans Gamelle : rien n'est partagé avec Fonte.
 
 L'app contient plus de trente plats (dont 5 plats petit budget et des versions maison de plats qu'on commande : burger, tikka masala, poke bowl, pizza…), 6 sauces légères, 11 desserts simples, 6 gâteaux et desserts de la semaine, des petits-déjeuners, des collations et plus de 130 aliments. On peut ajouter ses propres recettes et aliments.
+
+---
+
+## Tutoriels
+
+| Planifier ta semaine | Courses et cuisine |
+|---|---|
+| ![Planifier ta semaine](docs/tutos/1-planifier-sa-semaine.gif) | ![Courses et cuisine](docs/tutos/2-courses-et-cuisine.gif) |
+| **Ta journée et le resto** | **Bilan et objectif** |
+| ![Ta journée et le resto](docs/tutos/3-aujourdhui-et-resto.gif) | ![Bilan et objectif](docs/tutos/4-bilan-et-objectif.gif) |
+
+Ces vidéos sont aussi dans l'app : **Plus > Aide et tutoriels**.
+
+## Installer l'app sur son téléphone
+
+Gamelle n'est pas dans l'App Store ni le Play Store : c'est une app web qu'on ajoute à l'écran d'accueil. Elle s'ouvre alors en plein écran, avec son icône, et marche hors ligne. Les mêmes étapes sont dans l'app : **Plus > Installer sur ton téléphone**.
+
+**iPhone ou iPad (Safari obligatoire)**
+1. Ouvre l'adresse de l'app dans **Safari**.
+2. Touche **Partager** (le carré avec une flèche vers le haut). S'il n'apparaît pas, touche d'abord **⋯**.
+3. Touche **Sur l'écran d'accueil**, laisse **Ouvrir en tant qu'app web** activé, puis **Ajouter**.
+4. Ouvre Gamelle depuis l'icône et connecte-toi dans **Plus > Compte et synchronisation**.
+
+**Android (Chrome)**
+1. Ouvre l'adresse de l'app dans **Chrome**.
+2. Menu **⋮** > **Installer l'application** (ou **Ajouter à l'écran d'accueil**) > **Installer**.
+3. Ouvre Gamelle depuis l'icône et connecte-toi.
+
+**Ordinateur (Chrome ou Edge)** : icône d'installation à droite de la barre d'adresse. Gamelle s'ouvre dans sa propre fenêtre, comme un programme.
 
 ---
 
@@ -51,7 +81,7 @@ Le fichier contient l'adresse du projet et la clé **publique** (Project Setting
 ### 5. Se connecter et installer
 
 1. Ouvre l'adresse de l'app, va dans **Plus > Compte et synchronisation** et connecte-toi avec ton compte Fonte.
-2. Sur iPhone : dans Safari, bouton **Partager > Sur l'écran d'accueil**. Sur Android : menu du navigateur **> Installer l'application**.
+2. Installe-la sur ton téléphone : voir [Installer l'app sur son téléphone](#installer-lapp-sur-son-téléphone).
 
 ### Mettre à jour
 

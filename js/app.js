@@ -12,10 +12,10 @@ import { renderBilan } from './views/bilan.js';
 import { renderHave, renderWhat, renderPantry } from './views/have.js';
 import { renderAliments } from './views/aliments.js';
 import {
-  renderMore, renderProfile, renderPrefs, renderPrices, renderAccount, renderBackup, renderHelp, renderNews,
+  renderMore, renderProfile, renderPrefs, renderPrices, renderAccount, renderBackup, renderHelp, renderNews, renderInstall,
 } from './views/more.js';
 
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 
 const routes = [
   [/^\/semaine$/, renderWeek, 'semaine'],
@@ -41,6 +41,7 @@ const routes = [
   [/^\/sauvegarde$/, renderBackup, 'plus'],
   [/^\/aide$/, renderHelp, 'plus'],
   [/^\/nouveautes$/, renderNews, 'plus'],
+  [/^\/installer$/, renderInstall, 'plus'],
 ];
 
 const NAV = [
