@@ -1,85 +1,87 @@
-// Habitudes du jour : créatine et shaker de whey. Elles vivent dans le journal du jour
-// (store.dayLog), à côté de la pesée. Le shaker compte dans les calories et protéines du jour.
+// Rappels du jour : tous définis par l'utilisateur (créatine, whey, vitamines…), dans
+// settings.habits.custom = [{ id, name, dose, food?, qty? }]. Un rappel lié à un aliment (food + qty,
+// par exemple la whey 30 g) compte dans les calories et macros du jour à chaque prise.
+// Les prises vivent dans le journal du jour (store.dayLog) : taken = liste d'identifiants, un par prise.
+// Anciennes données : creatine: true et shakes: n (avant 1.10) valent pour les rappels « creatine » et « whey ».
 import * as store from './store.js';
 import * as calc from './calc.js';
 import * as food from './food.js';
+
+export const MAX_TAKES = 5;
 
 export function config(s = calc.settings()) {
   return s.habits;
 }
 
-export function creatineTaken(day) {
-  return store.dayLog(day).creatine === true;
-}
-
-// Shakers cochés à la main dans la carte « Aujourd'hui »
-export function loggedShakes(day) {
-  return store.dayLog(day).shakes || 0;
-}
-
-// Whey déjà mise dans un repas du jour (petit-déj ou collation composés) : compte comme un shaker.
-// Sans ça, cocher la case en plus du petit-déj comptait la même whey deux fois.
-export function mealShakes(day, s = calc.settings()) {
-  const g = config(s).wheyG || 30;
-  let q = 0;
-  for (const r of store.all('meal')) {
-    if (!r.id.startsWith(`${day}:`) || r.data.kind !== 'compo') continue;
-    for (const [id, qty] of r.data.parts || []) if (id === 'whey') q += qty * (r.data.portions ?? 1);
-  }
-  return q > 0 ? Math.max(1, Math.round(q / g)) : 0;
-}
-
-// Shakers du jour : le plus grand des deux, jamais la somme (c'est la même whey)
-export function shakes(day) {
-  return Math.max(loggedShakes(day), mealShakes(day));
-}
-
-// Shakers à ajouter aux calories du jour, en plus de ce que les repas comptent déjà
-export function extraShakes(day) {
-  return Math.max(0, loggedShakes(day) - mealShakes(day));
-}
-
-export function setCreatine(day, on) {
-  return store.patchDayLog(day, { creatine: on });
-}
-
-export function setShakes(day, n) {
-  return store.patchDayLog(day, { shakes: Math.max(0, Math.min(5, n)) });
-}
-
-// Valeurs d'un shaker (whey à l'eau), d'après l'ingrédient « whey » (modifiable dans Aliments et prix).
-export function shakeStats(s = calc.settings()) {
-  const ing = food.ingredient('whey');
-  const g = config(s).wheyG || 30;
-  if (!ing) return { kcal: 0, p: 0, c: 0, f: 0, cost: 0, g };
-  const k = g / 100;
-  return { kcal: ing.kcal * k, p: ing.p * k, c: ing.c * k, f: ing.f * k, cost: food.costOf(ing, g), g };
-}
-
-// Rappels personnalisés : { id, name, dose }
 export function customList(s = calc.settings()) {
   return config(s).custom || [];
 }
 
+// Le rappel est-il déjà dans un repas du jour (ex. la whey d'un petit-déj composé) ?
+export function inMeals(day, c) {
+  if (!c.food) return 0;
+  let q = 0;
+  for (const r of store.all('meal')) {
+    if (!r.id.startsWith(`${day}:`) || r.data.kind !== 'compo') continue;
+    for (const [id, qty] of r.data.parts || []) if (id === c.food) q += qty * (r.data.portions ?? 1);
+  }
+  return q > 0 ? Math.max(1, Math.round(q / (c.qty || q))) : 0;
+}
+
+// Prises notées à la main (avec les anciennes données)
+export function logged(day, c, log = store.dayLog(day)) {
+  let n = (log.taken || []).filter((x) => x === c.id).length;
+  if (c.id === 'creatine' && log.creatine) n = Math.max(n, 1);
+  if (c.id === 'whey' && log.shakes) n = Math.max(n, log.shakes);
+  return n;
+}
+
+// Prises du jour : le plus grand des deux, jamais la somme (c'est la même whey)
+export function count(day, c) {
+  return Math.max(logged(day, c), inMeals(day, c));
+}
+
 export function customTaken(day, cid) {
-  return (store.dayLog(day).taken || []).includes(cid);
+  const c = customList().find((x) => x.id === cid);
+  return c ? count(day, c) > 0 : (store.dayLog(day).taken || []).includes(cid);
+}
+
+export function setCount(day, cid, n) {
+  const log = store.dayLog(day);
+  const rest = (log.taken || []).filter((x) => x !== cid);
+  const patch = { taken: [...rest, ...Array(Math.max(0, Math.min(MAX_TAKES, n))).fill(cid)] };
+  if (cid === 'creatine') patch.creatine = null;
+  if (cid === 'whey') patch.shakes = null;
+  return store.patchDayLog(day, patch);
 }
 
 export function setCustom(day, cid, on) {
-  const cur = (store.dayLog(day).taken || []).filter((x) => x !== cid);
-  return store.patchDayLog(day, { taken: on ? [...cur, cid] : cur });
+  const c = customList().find((x) => x.id === cid);
+  if (!on) return setCount(day, cid, 0);
+  return setCount(day, cid, Math.max(1, c ? inMeals(day, c) : 1));
 }
 
-export const customStreak = (cid, day) => streak((d) => customTaken(d, cid), day);
+// Valeurs d'une prise (rappel lié à un aliment)
+export function takeStats(c) {
+  if (!c.food || !c.qty || !food.ingredient(c.food)) return null;
+  return food.sumOf([[c.food, c.qty]]);
+}
+
+// Aliments à ajouter aux calories du jour, en plus de ce que les repas comptent déjà
+export function extraPairs(day, s = calc.settings()) {
+  const log = store.dayLog(day);
+  const out = [];
+  for (const c of customList(s)) {
+    if (!c.food || !c.qty || !food.ingredient(c.food)) continue;
+    const n = Math.max(0, logged(day, c, log) - inMeals(day, c));
+    for (let i = 0; i < n; i++) out.push([c.food, c.qty]);
+  }
+  return out;
+}
 
 // Ce qu'il reste à prendre aujourd'hui (pour le rappel visuel et le point sur l'onglet).
 export function pending(day = calc.localDay(), s = calc.settings()) {
-  const h = config(s);
-  const out = [];
-  if (h.creatine && !creatineTaken(day)) out.push('creatine');
-  if (h.whey && !shakes(day)) out.push('whey');
-  for (const c of h.custom || []) if (!customTaken(day, c.id)) out.push(c.id);
-  return out;
+  return customList(s).filter((c) => !count(day, c)).map((c) => c.id);
 }
 
 // Jours d'affilée. Aujourd'hui pas encore coché n'interrompt pas la série : la journée n'est pas finie.
@@ -93,8 +95,7 @@ export function streak(test, day = calc.localDay()) {
   return n;
 }
 
-export const creatineStreak = (day) => streak(creatineTaken, day);
-export const wheyStreak = (day) => streak((d) => shakes(d) > 0, day);
+export const customStreak = (cid, day) => streak((d) => customTaken(d, cid), day);
 
 // Les 7 derniers jours, du plus ancien à aujourd'hui.
 export function lastDays(day = calc.localDay()) {

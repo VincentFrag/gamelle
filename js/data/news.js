@@ -1,6 +1,12 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.10.0', date: '2026-12-04', items: [
+    'Créatine et whey sont maintenant des rappels comme les autres : tu les ajoutes, renommes ou supprimes dans Plus > Préférences des menus.',
+    'N’importe quel rappel peut compter dans tes calories et protéines (whey, gainer…). Le + sur la carte « Aujourd’hui » ajoute une prise.',
+    'Aide et tutoriels : explications rangées par thème, en sections à ouvrir.',
+    '3 nouvelles vidéos : premiers pas, rappels du jour, semaine et recettes.',
+  ] },
   { v: '1.9.0', date: '2026-12-04', items: [
     'La semaine s’affiche jour par jour : touche un jour dans le bandeau du haut, ou « Tout » pour voir la semaine entière.',
     'Créatine et whey deviennent des rappels facultatifs, comme les tiens (Plus > Préférences des menus).',

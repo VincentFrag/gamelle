@@ -164,6 +164,26 @@ function list(d) {
   return { checked: strList(d.checked, 300), extras, range: d.range === 'week' ? 'week' : 'today' };
 }
 
+// Rappels du jour, tous définis par l'utilisateur. Les anciennes cases créatine / whey (avant 1.10)
+// deviennent des rappels ordinaires « creatine » et « whey ».
+function habitsOf(h) {
+  const list = (Array.isArray(h.custom) ? h.custom : []).slice(0, 10)
+    .map((x) => {
+      if (!x || !id(x.id)) return null;
+      const out = { id: x.id, name: str(x.name, 40).trim(), dose: str(x.dose, 30).trim() };
+      const f = id(x.food);
+      const q = num(x.qty, 1, 1000);
+      if (f && q) { out.food = f; out.qty = q; }
+      return out;
+    })
+    .filter((x, i, a) => x && x.name && a.findIndex((y) => y.id === x.id) === i);
+  const wheyG = num(h.wheyG, 5, 100, { int: true }) ?? 30;
+  const pre = [];
+  if (h.creatine === true && !list.some((x) => x.id === 'creatine')) pre.push({ id: 'creatine', name: 'Créatine', dose: str(h.dose, 30) || '1 scoop' });
+  if (h.whey === true && !list.some((x) => x.id === 'whey')) pre.push({ id: 'whey', name: 'Shaker de whey', dose: `${wheyG} g`, food: 'whey', qty: wheyG });
+  return { custom: [...pre, ...list].slice(0, 10) };
+}
+
 function settings(d) {
   const p = d.profile && typeof d.profile === 'object' ? d.profile : {};
   const u = d.uber && typeof d.uber === 'object' ? d.uber : {};
@@ -204,17 +224,7 @@ function settings(d) {
     serre: d.serre === true,
     serreAuto: d.serreAuto === true,
     // Habitudes du jour : créatine et shaker de whey
-    habits: drop({
-      // Rappels facultatifs : désactivés tant que l'utilisateur ne les a pas cochés
-      creatine: h.creatine === true,
-      whey: h.whey === true,
-      wheyG: num(h.wheyG, 5, 100, { int: true }) ?? 30,
-      dose: str(h.dose, 30) || '1 scoop',
-      // Rappels ajoutés par l'utilisateur (vitamines, médicament, eau…)
-      custom: (Array.isArray(h.custom) ? h.custom : []).slice(0, 8)
-        .map((x) => (x && id(x.id) ? { id: x.id, name: str(x.name, 40).trim(), dose: str(x.dose, 30).trim() } : null))
-        .filter((x, i, a) => x && x.name && a.findIndex((y) => y.id === x.id) === i),
-    }),
+    habits: habitsOf(h),
     theme: oneOf(d.theme, ['auto', 'light', 'dark'], 'auto'),
     wakeLock: d.wakeLock !== false,
     sound: d.sound !== false,
@@ -232,7 +242,7 @@ function weight(d, rid) {
   }
   if (d.creatine === true) out.creatine = true;
   // Rappels personnalisés cochés ce jour-là (identifiants)
-  const tk = strList(d.taken, 8).filter((x) => id(x));
+  const tk = strList(d.taken, 40).filter((x) => id(x));
   if (tk.length) out.taken = tk;
   const sh = num(d.shakes, 0, 5, { int: true });
   if (sh) out.shakes = sh;

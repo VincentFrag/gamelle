@@ -48,9 +48,9 @@ export function renderWelcome(view, ctx) {
       body = `<h1 class="wel-title">Tes habitudes</h1>
         <form class="form" data-step>
           <h2 class="block-title">Rappels du jour (facultatifs)</h2>
-          <label class="switch"><input type="checkbox" name="creatine" ${s.habits.creatine ? 'checked' : ''}><span>Créatine</span></label>
-          <label class="switch"><input type="checkbox" name="whey" ${s.habits.whey ? 'checked' : ''}><span>Shaker de whey<small>Compté dans tes calories et protéines.</small></span></label>
-          <p class="fine">Vitamines, médicament… : tu ajoutes tes propres rappels dans Plus > Préférences des menus.</p>
+          <label class="switch"><input type="checkbox" name="creatine" ${s.habits.custom.some((c) => c.id === 'creatine') ? 'checked' : ''}><span>Créatine</span></label>
+          <label class="switch"><input type="checkbox" name="whey" ${s.habits.custom.some((c) => c.id === 'whey') ? 'checked' : ''}><span>Shaker de whey<small>Compté dans tes calories et protéines.</small></span></label>
+          <p class="fine">Vitamines, médicament… : tu ajoutes, modifies ou retires tes rappels quand tu veux dans Plus > Préférences des menus.</p>
           <h2 class="block-title">Repas</h2>
           <label class="field"><span>Temps de cuisine max en semaine (min)</span><input name="weekdayTime" inputmode="numeric" value="${esc(s.weekdayTime)}"></label>
           <label class="switch"><input type="checkbox" name="batch" ${s.batch ? 'checked' : ''}><span>Cuisiner 2 portions le soir<small>Gamelle te propose de garder la seconde pour le midi du lendemain.</small></span></label>
@@ -64,7 +64,7 @@ export function renderWelcome(view, ctx) {
         <button class="btn primary block" data-fill>${icon('shuffle')} Proposer ma semaine</button>
         <button class="btn block" data-empty>Commencer avec une semaine vide</button>
         <div class="list wel-links">
-          <a class="list-row" href="#/aide"><span class="tuto-thumb">${icon('play')}</span><span class="list-main">Voir les tutoriels<small>4 vidéos de moins d’une minute.</small></span>${icon('chevron', 'row-chevron')}</a>
+          <a class="list-row" href="#/aide"><span class="tuto-thumb">${icon('play')}</span><span class="list-main">Voir les tutoriels<small>7 vidéos de moins d’une minute.</small></span>${icon('chevron', 'row-chevron')}</a>
           <a class="list-row" href="#/installer"><span class="tuto-thumb is-install">${icon('down')}</span><span class="list-main">Installer sur ton téléphone<small>Une icône sur l’écran d’accueil.</small></span>${icon('chevron', 'row-chevron')}</a>
         </div>`;
     }
@@ -89,7 +89,11 @@ export function renderWelcome(view, ctx) {
       calc.saveSettings({ profile: { ...s.profile, sex: f.sex || null, age: calc.parseNum(f.age), height: calc.parseNum(f.height), weight: w, activity: calc.parseNum(f.activity) } });
     } else if (step === 1) {
       calc.saveSettings({
-        habits: { ...s.habits, creatine: f.creatine, whey: f.whey },
+        habits: { custom: [
+          ...(f.creatine ? [s.habits.custom.find((c) => c.id === 'creatine') || { id: 'creatine', name: 'Créatine', dose: '1 scoop' }] : []),
+          ...(f.whey ? [s.habits.custom.find((c) => c.id === 'whey') || { id: 'whey', name: 'Shaker de whey', dose: '30 g', food: 'whey', qty: 30 }] : []),
+          ...s.habits.custom.filter((c) => c.id !== 'creatine' && c.id !== 'whey'),
+        ] },
         weekdayTime: calc.parseNum(f.weekdayTime) || s.weekdayTime,
         batch: f.batch,
         slots: { ...s.slots, petitdej: f.petitdej },

@@ -28,6 +28,8 @@ L'app contient près de soixante plats, dont 24 végétariens (dont 5 plats peti
 | ![Planifier ta semaine](docs/tutos/1-planifier-sa-semaine.gif) | ![Courses et cuisine](docs/tutos/2-courses-et-cuisine.gif) |
 | **Ta journée et le resto** | **Bilan et objectif** |
 | ![Ta journée et le resto](docs/tutos/3-aujourdhui-et-resto.gif) | ![Bilan et objectif](docs/tutos/4-bilan-et-objectif.gif) |
+| ![Premiers pas](docs/tutos/5-premiers-pas.gif) | ![Tes rappels du jour](docs/tutos/6-rappels-du-jour.gif) |
+| ![Ta semaine et les recettes](docs/tutos/7-semaine-et-recettes.gif) | |
 
 Ces vidéos sont aussi dans l'app : **Plus > Aide et tutoriels**.
 

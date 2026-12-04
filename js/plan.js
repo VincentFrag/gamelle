@@ -132,18 +132,18 @@ export function sumStats(list) {
 // Shakers de whey notés dans le journal du jour : comptés dans les calories et protéines.
 // Craquages notés dans le journal du jour, comptés aussi.
 function shakeTotals(from, to, s) {
-  const one = habits.shakeStats(s);
-  let n = 0;
+  const extra = [];
   const snacks = [];
   for (const r of store.all('weight')) {
     if (r.id < from || r.id > to) continue;
-    n += habits.extraShakes(r.id);
+    extra.push(...habits.extraPairs(r.id, s));
     if (r.data.snacks) snacks.push(...r.data.snacks);
   }
   const sn = food.sumOf(snacks);
+  const ex = food.sumOf(extra);
   return {
-    n, snacks: snacks.length, snackKcal: sn.kcal,
-    kcal: one.kcal * n + sn.kcal, p: one.p * n + sn.p, c: one.c * n + sn.c, f: one.f * n + sn.f, cost: one.cost * n + sn.cost,
+    n: extra.length, snacks: snacks.length, snackKcal: sn.kcal,
+    kcal: ex.kcal + sn.kcal, p: ex.p + sn.p, c: ex.c + sn.c, f: ex.f + sn.f, cost: ex.cost + sn.cost,
   };
 }
 

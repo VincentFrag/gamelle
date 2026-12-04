@@ -28,66 +28,23 @@ function streakText(n) {
 
 export function todayCard(today = calc.localDay()) {
   const s = calc.settings();
-  const h = habits.config(s);
   const log = store.dayLog(today);
   const pending = habits.pending(today, s);
-  const shake = habits.shakeStats(s);
-  const n = habits.shakes(today);
-  const inMeal = habits.mealShakes(today) > 0;
-  const items = [];
-  if (h.creatine) {
-    const on = log.creatine === true;
-    items.push(`<div class="habit ${on ? 'is-done' : 'is-todo'}">
-      <button class="habit-toggle" data-habit="creatine" aria-pressed="${on}">
-        <span class="habit-check">${icon(on ? 'check' : 'scoop')}</span>
-        <span class="habit-main"><span class="habit-name">Créatine</span>
-          <small>${on ? 'Prise' : `À prendre : ${esc(h.dose)}`}</small></span>
-      </button>
-      ${streakText(habits.creatineStreak(today))}
-      <span class="habit-dots" aria-label="7 derniers jours">${dots(habits.creatineTaken, today)}</span>
-    </div>`);
-  }
-  if (h.whey) {
-    const on = n > 0;
-    items.push(`<div class="habit ${on ? 'is-done' : 'is-todo'}">
-      <button class="habit-toggle" data-habit="whey" aria-pressed="${on}">
-        <span class="habit-check">${icon(on ? 'check' : 'shaker')}</span>
-        <span class="habit-main"><span class="habit-name">Shaker de whey</span>
-          <small>${on ? `${n > 1 ? `${n} shakers, ` : inMeal ? 'Dans ton petit-déj, ' : 'Bu, '}${calc.fmt0(shake.p * n)} g de protéines comptés` : `À prendre : ${h.wheyG} g, ${calc.fmt0(shake.p)} g de protéines`}</small></span>
-      </button>
-      ${on ? `<button class="icon-btn small" data-shake-add aria-label="Ajouter un shaker">${icon('add')}</button>` : streakText(habits.wheyStreak(today))}
-      <span class="habit-dots" aria-label="7 derniers jours">${dots((d) => habits.shakes(d) > 0, today)}</span>
-    </div>`);
-  }
-  for (const c of habits.customList(s)) {
-    const on = (log.taken || []).includes(c.id);
-    items.push(`<div class="habit ${on ? 'is-done' : 'is-todo'}">
-      <button class="habit-toggle" data-habit-c="${esc(c.id)}" aria-pressed="${on}">
-        <span class="habit-check">${icon(on ? 'check' : 'pill')}</span>
-        <span class="habit-main"><span class="habit-name">${esc(c.name)}</span>
-          <small>${on ? 'Pris' : c.dose ? `À prendre : ${esc(c.dose)}` : 'À prendre'}</small></span>
-      </button>
-      ${streakText(habits.customStreak(c.id, today))}
-      <span class="habit-dots" aria-label="7 derniers jours">${dots((d) => habits.customTaken(d, c.id), today)}</span>
-    </div>`);
-  }
   const w = log.weight;
   const actions = `<button class="pill-btn" data-weigh>${icon('scale')}<span>${w ? `<b>${esc(calc.fmt1(w))}</b> kg aujourd’hui` : 'Noter mon poids'}</span></button>
       <button class="pill-btn is-flemme" data-flemme>${icon('pot')}<span>J’ai la flemme</span></button>
       <button class="pill-btn is-crack" data-crack-day="${today}">${icon('spark')}<span>${(log.snacks || []).length ? `Craquage : <b>${calc.fmt0(food.sumOf(log.snacks).kcal)}</b> kcal` : 'Craquage'}</span></button>`;
-  // Carte compacte : une pastille par rappel, jaune à cocher, verte quand c'est fait.
-  const pills = [];
-  const pill = (attr, on, ic, name, streak, title) => `<button class="pill-btn ${on ? 'is-done' : 'is-todo'}" ${attr} aria-pressed="${on}" title="${esc(title)}">${icon(on ? 'check' : ic)}<span>${esc(name)}${on && streak > 1 ? `, <b>${streak}</b> j` : ''}</span></button>`;
-  if (h.creatine) pills.push(pill('data-habit="creatine"', log.creatine === true, 'scoop', 'Créatine', habits.creatineStreak(today), `Créatine : ${h.dose}`));
-  if (h.whey) {
+  // Une pastille par rappel, jaune à cocher, verte quand c'est fait.
+  const pills = habits.customList(s).map((c) => {
+    const n = habits.count(today, c);
     const on = n > 0;
-    pills.push(pill('data-habit="whey"', on, 'shaker', on && n > 1 ? `Whey ×${n}` : 'Whey', habits.wheyStreak(today), `Shaker de whey : ${h.wheyG} g, ${calc.fmt0(shake.p)} g de protéines${inMeal ? ' (dans ton petit-déj)' : ''}`)
-      + (on ? `<button class="icon-btn small" data-shake-add aria-label="Ajouter un shaker">${icon('add')}</button>` : ''));
-  }
-  for (const c of habits.customList(s)) {
-    pills.push(pill(`data-habit-c="${esc(c.id)}"`, (log.taken || []).includes(c.id), 'pill', c.name, habits.customStreak(c.id, today), c.dose ? `${c.name} : ${c.dose}` : c.name));
-  }
-  void items;
+    const st = habits.takeStats(c);
+    const streak = habits.customStreak(c.id, today);
+    const title = [c.dose, st ? `${calc.fmt0(st.kcal)} kcal, ${calc.fmt0(st.p)} g de protéines par prise` : ''].filter(Boolean).join(' · ') || c.name;
+    const ic = c.food === 'whey' ? 'shaker' : /cr[ée]atine/i.test(c.name) ? 'scoop' : 'pill';
+    return `<button class="pill-btn ${on ? 'is-done' : 'is-todo'}" data-habit-c="${esc(c.id)}" aria-pressed="${on}" title="${esc(title)}">${icon(on ? 'check' : ic)}<span>${esc(c.name)}${n > 1 ? ` ×${n}` : ''}${on && streak > 1 ? `, <b>${streak}</b> j` : ''}</span></button>`
+      + (on && st ? `<button class="icon-btn small" data-take-add="${esc(c.id)}" aria-label="Une prise de plus">${icon('add')}</button>` : '');
+  });
   return `<section class="today is-compact ${pending.length ? 'is-pending' : 'is-clear'}" aria-label="Aujourd’hui">
     ${pending.length ? `<header class="today-head"><h2>Aujourd’hui</h2><span class="today-state">${pending.length === 1 ? 'Un rappel' : `${pending.length} rappels`} à cocher</span></header>` : ''}
     <div class="today-line">${pills.join('')}${actions}</div>
@@ -97,43 +54,31 @@ export function todayCard(today = calc.localDay()) {
 // Clics de la carte. Renvoie true si le clic a été traité.
 export async function todayClick(e, ctx) {
   const today = calc.localDay();
-  const hb = e.target.closest('[data-habit]');
-  if (hb) {
-    if (hb.dataset.habit === 'creatine') {
-      const on = !habits.creatineTaken(today);
-      habits.setCreatine(today, on);
-      const n = habits.creatineStreak(today);
-      if (on) toast(n > 1 ? `Créatine prise. ${n} jours d’affilée.` : 'Créatine prise.');
-      else toast('Créatine décochée.', { action: 'Annuler', onAction: () => { habits.setCreatine(today, true); ctx.render(); } });
-    } else {
-      const inMeal = habits.mealShakes(today);
-      if (inMeal && habits.loggedShakes(today) <= inMeal) {
-        toast('Ta whey est déjà dans ton petit-déj ou ta collation : elle est comptée. Pour la décocher, retire-la du repas.', { duration: 6000 });
-        return true;
-      }
-      const on = habits.shakes(today) === 0;
-      habits.setShakes(today, on ? Math.max(1, inMeal) : 0);
-      if (on) toast(`Shaker noté : ${calc.fmt0(habits.shakeStats().p)} g de protéines ajoutés à ta journée.`);
-      else toast('Shaker décoché.', { action: 'Annuler', onAction: () => { habits.setShakes(today, 1); ctx.render(); } });
-    }
-    ctx.render();
-    return true;
-  }
   const hc = e.target.closest('[data-habit-c]');
   if (hc) {
     const c = habits.customList().find((x) => x.id === hc.dataset.habitC);
     if (!c) return true;
-    const on = !habits.customTaken(today, c.id);
+    const inMeal = habits.inMeals(today, c);
+    if (inMeal && habits.logged(today, c) <= inMeal) {
+      toast(`${c.name} : déjà dans un repas du jour, c’est compté. Pour le décocher, retire-le du repas.`, { duration: 6000 });
+      return true;
+    }
+    const on = habits.count(today, c) === 0;
     habits.setCustom(today, c.id, on);
     const n = habits.customStreak(c.id, today);
-    if (on) toast(n > 1 ? `${c.name} : c’est noté. ${n} jours d’affilée.` : `${c.name} : c’est noté.`);
+    const st = habits.takeStats(c);
+    if (on) toast(`${c.name} : c’est noté${st ? `, ${calc.fmt0(st.p)} g de protéines ajoutés à ta journée` : ''}.${n > 1 ? ` ${n} jours d’affilée.` : ''}`);
     else toast(`${c.name} décoché.`, { action: 'Annuler', onAction: () => { habits.setCustom(today, c.id, true); ctx.render(); } });
     ctx.render();
     return true;
   }
-  if (e.target.closest('[data-shake-add]')) {
-    habits.setShakes(today, habits.shakes(today) + 1);
-    toast(`${habits.shakes(today)} shakers aujourd’hui.`, { action: 'Annuler', onAction: () => { habits.setShakes(today, habits.loggedShakes(today) - 1); ctx.render(); } });
+  const ta = e.target.closest('[data-take-add]');
+  if (ta) {
+    const c = habits.customList().find((x) => x.id === ta.dataset.takeAdd);
+    if (!c) return true;
+    const before = habits.logged(today, c);
+    habits.setCount(today, c.id, Math.max(before, habits.inMeals(today, c)) + 1);
+    toast(`${c.name} : ${habits.count(today, c)} prises aujourd’hui.`, { action: 'Annuler', onAction: () => { habits.setCount(today, c.id, before); ctx.render(); } });
     ctx.render();
     return true;
   }

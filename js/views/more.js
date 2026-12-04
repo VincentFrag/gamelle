@@ -161,12 +161,40 @@ export function renderProfile(view, ctx) {
 }
 
 // ---------- Préférences ----------
+const PRESETS = [
+  { id: 'creatine', name: 'Créatine', dose: '1 scoop' },
+  { id: 'whey', name: 'Shaker de whey', dose: '30 g', food: 'whey', qty: 30 },
+  { name: 'Vitamine D', dose: '1 gélule' },
+  { name: 'Magnésium', dose: '1 gélule' },
+  { name: 'Oméga 3', dose: '1 capsule' },
+];
+
 function customRow(c) {
-  return `<div class="custom-habit" data-custom-id="${esc(c.id)}">
-    <label class="field"><span>Nom</span><input data-cname maxlength="40" value="${esc(c.name)}" placeholder="Ex. : Vitamine D"></label>
-    <label class="field"><span>Dose</span><input data-cdose maxlength="30" value="${esc(c.dose)}" placeholder="Ex. : 1 gélule"></label>
-    <button type="button" class="icon-btn" data-hdel aria-label="Retirer ce rappel">${icon('trash')}</button>
+  const ing = c.food ? food.ingredient(c.food) : null;
+  const unit = ing?.unit === 'pc' ? 'pièce(s)' : ing?.unit === 'ml' ? 'ml' : 'g';
+  return `<div class="custom-habit" data-custom-id="${esc(c.id)}" data-food="${esc(ing ? c.food : '')}">
+    <div class="ch-main">
+      <label class="field"><span>Nom</span><input data-cname maxlength="40" value="${esc(c.name)}" placeholder="Ex. : Vitamine D"></label>
+      <label class="field"><span>Dose</span><input data-cdose maxlength="30" value="${esc(c.dose)}" placeholder="Ex. : 1 gélule"></label>
+      <button type="button" class="icon-btn" data-hdel aria-label="Retirer ce rappel">${icon('trash')}</button>
+    </div>
+    <div class="ch-food">
+      ${ing ? `<span class="ch-label">Compté dans ta journée :</span>
+        <button type="button" class="chip is-on" data-hfood>${esc(ing.name)}</button>
+        <input data-cqty inputmode="decimal" value="${esc(calc.numInput(c.qty))}" aria-label="Quantité par prise"><span class="ch-unit">${unit} par prise</span>
+        <button type="button" class="link-btn" data-hfood-off>Ne pas compter</button>`
+      : '<button type="button" class="link-btn" data-hfood>+ Compter dans mes calories (whey, gainer…)</button>'}
+    </div>
   </div>`;
+}
+
+function readCustom(view) {
+  return [...view.querySelectorAll('[data-custom-id]')].map((row) => {
+    const out = { id: row.dataset.customId, name: row.querySelector('[data-cname]').value.trim(), dose: row.querySelector('[data-cdose]').value.trim() };
+    const q = calc.parseNum(row.querySelector('[data-cqty]')?.value);
+    if (row.dataset.food && q) { out.food = row.dataset.food; out.qty = q; }
+    return out;
+  }).filter((x) => x.name).slice(0, 10);
 }
 
 export function renderPrefs(view, ctx) {
@@ -181,15 +209,10 @@ export function renderPrefs(view, ctx) {
         <label class="switch"><input type="checkbox" name="batch" ${s.batch ? 'checked' : ''}><span>Cuisiner 2 portions le soir<small>Gamelle te propose ensuite de garder la seconde pour le lendemain midi. Rien n’est ajouté sans ton accord.</small></span></label>
 
         <h2 class="block-title">Rappels du jour</h2>
-        <p class="field-help">Tous facultatifs. Ceux que tu actives apparaissent dans la carte « Aujourd’hui » de l’écran Semaine : tant qu’ils ne sont pas cochés, la carte reste en couleur et un point s’affiche sur l’onglet Semaine. Sans rappel, la carte ne garde que la pesée, « J’ai la flemme » et le craquage.</p>
-        <label class="switch"><input type="checkbox" name="hCreatine" ${s.habits.creatine ? 'checked' : ''}><span>Créatine</span></label>
-        <label class="field"><span>Dose de créatine</span><input name="hDose" maxlength="30" value="${esc(s.habits.dose)}" placeholder="1 scoop"></label>
-        <label class="switch"><input type="checkbox" name="hWhey" ${s.habits.whey ? 'checked' : ''}><span>Shaker de whey<small>Compté dans les calories et protéines du jour, d’après les valeurs de ta whey (Aliments et prix).</small></span></label>
-        <label class="field"><span>Whey par shaker (g)</span><input name="hWheyG" inputmode="numeric" value="${esc(s.habits.wheyG)}"></label>
-        <h3 class="group-title">Tes autres rappels</h3>
-        <p class="field-help">Vitamines, magnésium, oméga 3, un médicament… Chacun a sa case dans la carte « Aujourd’hui », avec sa série de jours. 8 au maximum.</p>
-        <div class="custom-habits" data-custom>${s.habits.custom.map(customRow).join('')}</div>
-        <button type="button" class="btn small" data-hadd ${s.habits.custom.length >= 8 ? 'hidden' : ''}>${icon('add')} Ajouter un rappel</button>
+        <p class="field-help">Ce que tu veux prendre chaque jour : créatine, whey, vitamines, un médicament… Chaque rappel a sa pastille dans la carte « Aujourd’hui » de l’écran Semaine, avec sa série de jours. Un rappel lié à un aliment (ta whey, par exemple) compte dans tes calories et protéines à chaque prise. 10 au maximum.</p>
+        <div class="custom-habits" data-custom>${s.habits.custom.length ? s.habits.custom.map(customRow).join('') : '<p class="empty" data-custom-empty>Aucun rappel pour l’instant.</p>'}</div>
+        <button type="button" class="btn small" data-hadd>${icon('add')} Ajouter un rappel</button>
+        <div class="chips tight ch-presets" data-presets><span class="ch-label">Idées :</span>${PRESETS.map((p, i) => `<button type="button" class="chip" data-preset="${i}">${icon('add')} ${esc(p.name)}</button>`).join('')}</div>
 
         <h2 class="block-title">Petit budget</h2>
         <label class="switch"><input type="checkbox" name="serre" ${s.serre ? 'checked' : ''}><span>Petit budget maintenant<small>Les propositions privilégient des plats équilibrés au plus bas prix (autour de 1,50 à 2 € la portion), et ce que tu as déjà à la maison. Pas de versions maison.</small></span></label>
@@ -236,14 +259,7 @@ export function renderPrefs(view, ctx) {
     calc.saveSettings({
       slots: { petitdej: f.petitdej, collation: f.collation },
       batch: f.batch,
-      habits: {
-        creatine: f.hCreatine, whey: f.hWhey, dose: f.hDose.trim() || '1 scoop', wheyG: calc.parseNum(f.hWheyG) || s.habits.wheyG,
-        custom: [...view.querySelectorAll('[data-custom-id]')].map((row) => ({
-          id: row.dataset.customId,
-          name: row.querySelector('[data-cname]').value.trim(),
-          dose: row.querySelector('[data-cdose]').value.trim(),
-        })).filter((x) => x.name).slice(0, 8),
-      },
+      habits: { custom: readCustom(view) },
       serre: f.serre,
       serreAuto: f.serreAuto,
       compare: f.compare,
@@ -263,16 +279,45 @@ export function renderPrefs(view, ctx) {
   });
   view.addEventListener('click', async (e) => {
     const box = view.querySelector('[data-custom]');
+    const addRow = (c) => {
+      box.querySelector('[data-custom-empty]')?.remove();
+      if (box.querySelectorAll('[data-custom-id]').length >= 10) { toast('10 rappels au maximum.'); return null; }
+      box.insertAdjacentHTML('beforeend', customRow(c));
+      return box.lastElementChild;
+    };
     if (e.target.closest('[data-hadd]')) {
-      box.insertAdjacentHTML('beforeend', customRow({ id: store.uuid(), name: '', dose: '' }));
-      box.lastElementChild.querySelector('[data-cname]').focus();
-      view.querySelector('[data-hadd]').hidden = box.children.length >= 8;
+      addRow({ id: store.uuid(), name: '', dose: '' })?.querySelector('[data-cname]').focus();
+      return;
+    }
+    const pr = e.target.closest('[data-preset]');
+    if (pr) {
+      const p = PRESETS[Number(pr.dataset.preset)];
+      const taken = new Set([...box.querySelectorAll('[data-custom-id]')].map((r) => r.dataset.customId));
+      const pid = p.id && !taken.has(p.id) ? p.id : store.uuid();
+      addRow({ ...p, id: pid });
       return;
     }
     const del = e.target.closest('[data-hdel]');
     if (del) {
       del.closest('[data-custom-id]').remove();
-      view.querySelector('[data-hadd]').hidden = box.children.length >= 8;
+      return;
+    }
+    const off = e.target.closest('[data-hfood-off]');
+    if (off) {
+      const row = off.closest('[data-custom-id]');
+      const cur = readCustom({ querySelectorAll: () => [row] })[0] || { id: row.dataset.customId, name: '', dose: '' };
+      delete cur.food; delete cur.qty;
+      row.outerHTML = customRow({ ...cur, name: row.querySelector('[data-cname]').value, dose: row.querySelector('[data-cdose]').value });
+      return;
+    }
+    const hf = e.target.closest('[data-hfood]');
+    if (hf) {
+      const row = hf.closest('[data-custom-id]');
+      const fid = await pickIngredient();
+      if (!fid) return;
+      const ing = food.ingredient(fid);
+      const qty = calc.parseNum(row.querySelector('[data-cqty]')?.value) || (ing?.unit === 'pc' ? 1 : 30);
+      row.outerHTML = customRow({ id: row.dataset.customId, name: row.querySelector('[data-cname]').value, dose: row.querySelector('[data-cdose]').value, food: fid, qty });
       return;
     }
     const u = e.target.closest('[data-unexclude]');
@@ -527,8 +572,69 @@ export function renderBackup(view, ctx) {
 const TUTOS = [
   ['1-planifier-sa-semaine', 'Planifier ta semaine', 'Proposer les repas, garder les gamelles, déplacer un plat.'],
   ['2-courses-et-cuisine', 'Courses et cuisine', 'La liste de courses, puis le plat du soir étape par étape.'],
-  ['3-aujourdhui-et-resto', 'Ta journée et le resto', 'Créatine, whey, rappels, pesée, repas au resto et craquage.'],
+  ['3-aujourdhui-et-resto', 'Ta journée et le resto', 'Rappels, pesée, repas au resto et craquage.'],
   ['4-bilan-et-objectif', 'Bilan et objectif', 'Dépenses, économies, calories, poids et objectif.'],
+  ['5-premiers-pas', 'Premiers pas', 'Le premier lancement : ton profil, ton objectif, ta semaine.'],
+  ['6-rappels-du-jour', 'Tes rappels du jour', 'Créatine, whey, vitamines : ajouter, compter, cocher.'],
+  ['7-semaine-et-recettes', 'Ta semaine et les recettes', 'Un jour ou toute la semaine, le menu d’un repas, les plats végé.'],
+];
+
+// Aide : une section repliable par thème, des phrases courtes. Le HTML ne contient que <b>.
+const HELP = [
+  ['Le principe', 'semaine', [
+    'Gamelle prévoit tes repas de la semaine, calcule les calories, le prix et la liste de courses.',
+    '<b>Proposer</b>, en haut de l’écran Semaine, remplit les repas vides selon ton objectif, ton temps de cuisine et ton matériel.',
+    'Le soir, les plats sont prévus en <b>2 portions</b>. Gamelle te propose de garder la seconde pour la <b>gamelle du lendemain midi</b> : rien n’est ajouté sans ton accord.',
+    'Le bandeau des 7 jours affiche un jour à la fois. <b>Tout</b> montre la semaine entière.',
+    'Touche un repas pour le cuisiner, le remplacer, le déplacer ou le retirer. Dans la vue « Tout », tu peux aussi le maintenir appuyé et le faire glisser.',
+  ]],
+  ['Rappels du jour et pesée', 'check', [
+    'Tes rappels (créatine, whey, vitamines…) se règlent dans <b>Plus > Préférences des menus</b> : ajoute, modifie ou retire ce que tu veux.',
+    'Un rappel lié à un aliment, comme ta whey, compte dans tes calories et protéines à chaque prise. Le <b>+</b> à côté ajoute une prise.',
+    'Tant qu’un rappel n’est pas coché, la carte « Aujourd’hui » reste jaune et un point s’affiche sur l’onglet Semaine.',
+    'Note ton poids depuis la carte ou dans Bilan : une pesée par jour, idéalement le matin. Gamelle suit surtout la moyenne sur 7 jours.',
+  ]],
+  ['Petit-déj, desserts et gâteau', 'fork', [
+    'Petit-déj et collation sont facultatifs : « + Petit-déj » ou « + Collation » sous un jour.',
+    '« + Dessert » sous un midi ou un soir : un yaourt, un fruit, un carré de chocolat, en mesures à l’œil.',
+    '<b>Gâteau de la semaine</b> : ses ingrédients passent une fois dans les courses, puis « Prendre » place une part au repas de ton choix.',
+    '« Composer une assiette » assemble féculent, protéine, légume et sauce, sans rien peser.',
+  ]],
+  ['Courses, frigo et placard', 'courses', [
+    'La liste additionne les ingrédients des repas prévus et arrondit aux paquets du commerce.',
+    'Coche ce que tu mets dans le panier. « J’en ai » retire ce que tu as déjà.',
+    '<b>Ce que j’ai</b> : coche ce qu’il y a chez toi ; « Qu’est-ce que je cuisine ? » classe les recettes selon ce qui manque.',
+    '<b>Fonds de placard</b> : les achats réguliers (yaourts, huile…) reviennent chaque semaine ou chaque mois.',
+  ]],
+  ['Resto, commande et craquage', 'bike', [
+    'Touche un repas puis « Repas libre » ou « Commande » : prix, calories et, si tu les as, protéines, glucides, lipides.',
+    '« Remboursé (note de frais) » : les calories comptent, pas le prix. Le Bilan récapitule ce qu’on te doit.',
+    'Un <b>craquage</b> se note depuis la carte « Aujourd’hui » ou sous un jour. Il compte dans la journée, sans jugement.',
+  ]],
+  ['Objectif, calories et Bilan', 'bilan', [
+    'Ton objectif se règle dans <b>Plus > Profil et objectif</b> : perdre, maintenir ou prendre du poids.',
+    'Le calcul part de la formule de Mifflin-St Jeor et de ton niveau d’activité. Ton poids réel sur 2 à 3 semaines reste le meilleur juge.',
+    'Le Bilan montre tes dépenses, tes calories et protéines par jour, et te dit si ton poids évolue au bon rythme.',
+    'Les valeurs viennent de la table Ciqual (aliments crus) et d’Open Food Facts : ce sont des ordres de grandeur.',
+  ]],
+  ['Budget et économies', 'wallet', [
+    '<b>Petit budget</b> (bouton Proposer, ou automatique en fin de mois) : des plats équilibrés autour de 1,50 à 2 € la portion.',
+    'Les prix sont des moyennes en grande surface. Le coût d’un repas ne compte que ce que tu manges.',
+    'Pour voir ce que tu économises par rapport aux livraisons, coche « Comparer avec mes commandes » dans les préférences.',
+  ]],
+  ['Ajouter un aliment', 'search', [
+    'Recettes > Aliments > « Ajouter un aliment » : cherche le produit sur Open Food Facts, par nom ou code-barres.',
+    'Calories et macros se remplissent seules ; ajoute le prix si tu veux. Il faut une connexion pour la recherche.',
+  ]],
+  ['Gamelles et conservation', 'box', [
+    'Une gamelle se garde 2 à 3 jours au frigo, dans une boîte fermée, refroidie en moins de 2 heures.',
+    'Les plats marqués « Se congèle » tiennent environ 3 mois au congélateur.',
+    'Réchauffe jusqu’à ce que ce soit bien chaud au cœur, et une seule fois.',
+  ]],
+  ['Monsieur Cuisine', 'pot', [
+    'Certaines recettes ont une version Monsieur Cuisine : le mode cuisine te laisse choisir.',
+    'Les réglages visent un Monsieur Cuisine Smart ou Connect. Adapte-les si ton modèle est différent.',
+  ]],
 ];
 
 export function renderHelp(view, ctx) {
@@ -550,37 +656,10 @@ export function renderHelp(view, ctx) {
       <a class="list-row" href="#/installer"><span class="tuto-thumb is-install">${icon('down')}</span>
         <span class="list-main">Installer Gamelle sur ton téléphone<small>Une icône sur l’écran d’accueil, en plein écran, même hors ligne.</small></span>${icon('chevron', 'row-chevron')}</a>
     </div>
-    <div class="prose">
-      <h2 class="block-title">Le principe</h2>
-      <p>Le soir, les plats sont prévus en 2 portions. Gamelle te propose de garder la seconde pour la gamelle du lendemain midi : « Garder » l’ajoute, sinon le plat n’est cuisiné qu’en une portion ou tu prévois autre chose. Gamelle remplit la semaine, calcule les calories, le prix et la liste de courses. Tu changes ce que tu veux en touchant un repas.</p>
-      <p>Le petit-déjeuner et la collation sont facultatifs : « + Petit-déj » ou « + Collation » sous un jour. Tu composes ce que tu prends (flocons, lait, banane, skyr, pain…) en mesures à l’œil, ou tu choisis une recette. Le dessert s’ajoute directement sous le midi et le soir, avec « + Dessert ». Pour ton propre gâteau : « Créer mon gâteau » (bouton du dessert de la semaine dans Semaine, ou filtre « Gâteaux de la semaine » des recettes), avec tes ingrédients pour tout le gâteau et ton nombre de parts. « Changer de gâteau » remplace celui prévu sans toucher aux parts déjà placées. Aucune part n’est placée d’office : « Prendre » sur la carte du gâteau choisit le jour (les jours passés aussi), le repas et le nombre de parts. Les parts du gâteau de la semaine se prennent à n’importe quel repas, petit-déj compris, autant que tu veux avec − et + : le compteur de parts restantes suit.</p><p>Dans l’assiette composée, la sauce et le petit-déj, ce que tu ajoutes toi-même avec « Autre » (par exemple tes haricots verts habituels) reste proposé les fois suivantes. « Retirer des aliments ajoutés » les enlève de la liste.</p>
-      <h2 class="block-title">Aujourd’hui : créatine, whey, poids</h2>
-      <p>En haut de l’écran Semaine, la carte « Aujourd’hui » rappelle ta créatine et ton shaker de whey. Tant qu’ils ne sont pas cochés, la carte reste jaune et un point s’affiche sur l’onglet Semaine. Un shaker coché compte dans les calories et protéines du jour. Les pastilles montrent les 7 derniers jours, le chiffre ta série en cours.</p>
-      <p>Ton poids se note aussi depuis cette carte, ou dans Bilan : une pesée par jour, idéalement le matin à jeun. Tu peux choisir un autre jour pour ajouter un oubli. Bilan affiche la liste de tes pesées, la moyenne sur 7 jours et la tendance par semaine.</p>
-      <p>« J’ai la flemme » te donne un mot d’encouragement (« Un autre mot » en change) et des recettes simples à faire avec ce que tu as chez toi, d’après « Ce que j’ai » : d’abord celles où il ne manque rien. En choisir une la met au programme et ouvre le mode cuisine. Si tu commandes quand même, note-le : le compteur reste juste.</p>
-      <h2 class="block-title">Petit budget</h2>
-      <p>Pour une fin de mois difficile : bouton des propositions de la Semaine, puis « Petit budget », ou automatiquement les 10 derniers jours du mois (Préférences). Gamelle choisit alors des plats équilibrés au plus bas prix, autour de 1,50 à 2 € la portion, en comptant ce que tu as déjà comme gratuit. Le filtre « Petit budget » des recettes les classe du moins cher au plus cher.</p>
-      <h2 class="block-title">Assiettes, sauces et desserts</h2>
-      <p>« Composer une assiette » assemble un féculent, une protéine, un légume, un « en plus » et une sauce, tous facultatifs, plusieurs par famille si tu veux. « Autre » ouvre tous tes aliments, et les quantités se règlent en bas. Pour la sauce, « Ma sauce, à l’œil » : tu touches ce que tu mets (crème, moutarde, miso, poivron…) et tu ajustes en cuillères, pincées ou filets, sans rien peser.</p>
-      <p>Pour le dessert, « Mon dessert » : tu choisis librement (un carré de chocolat noir, un yaourt, un fruit, une poignée d’amandes…), en carrés, pots ou poignées. « Craquage » cherche un produit du commerce sur Open Food Facts avec ses calories et macros par portion. Un craquage hors repas se note aussi depuis la carte « Aujourd’hui » ou sous chaque jour : il compte dans la journée, sans jugement.</p>
-      <p> Les sauces sont aussi dans les recettes. Un dessert simple (yaourt, compote, fruit, parfois protéiné) s’ajoute à un repas. Un gâteau ou un riz au lait se prévoit une fois pour la semaine : ses ingrédients passent une seule fois dans les courses, et le prix et les calories sont comptés par part.</p>
-      <h2 class="block-title">Ce que j’ai et fonds de placard</h2>
-      <p>Dans « Ce que j’ai », coche ce qu’il y a dans ton frigo, ton congélateur et ton placard, sans quantité. Touche deux fois un aliment à finir vite. « Qu’est-ce que je cuisine ? » classe alors les recettes selon ce qui te manque, et propose une assiette simple. Les produits de base (huile, épices, sauce soja…) sont toujours supposés présents.</p>
-      <p>Les fonds de placard sont les achats réguliers qui ne dépendent pas des recettes. Ils reviennent dans la liste de courses chaque semaine ou chaque mois.</p>
-      <h2 class="block-title">Ajouter un aliment</h2>
-      <p>Dans Recettes, puis « Aliments » (ou Plus, puis « Aliments et prix »), « Ajouter un aliment » cherche le produit sur Open Food Facts, par nom ou avec les chiffres du code-barres. Calories, protéines, glucides et lipides se remplissent seuls, tu ajoutes le prix si tu veux. Il faut une connexion internet pour la recherche, l’aliment est ensuite enregistré et synchronisé comme le reste.</p>
-      <h2 class="block-title">Resto, commande, note de frais</h2>
-      <p>Un repas au resto ou une commande se note avec son prix, ses calories et, si tu les as estimées, ses macros. Un repas pro coché « Remboursé (note de frais) » compte pour les calories et les macros, mais pas dans tes dépenses ni comme une commande ; le Bilan te rappelle le montant à te faire rembourser.</p>
-      <h2 class="block-title">Calories et macros</h2>
-      <p>Les valeurs viennent de la table Ciqual 2020 de l’Anses (aliments crus, pour 100 g), sauf le skyr, la whey, le lait de coco allégé, le cottage cheese et le fromage frais type Philadelphia, pris sur des étiquettes moyennes, et les aliments que tu ajoutes depuis Open Food Facts. Elles dépendent des marques et des quantités réelles : vois-les comme des ordres de grandeur, suffisants pour suivre une tendance.</p>
-      <p>L’objectif part de la formule de Mifflin-St Jeor multipliée par ton niveau d’activité. Ton poids réel sur quelques semaines reste le meilleur juge : si la tendance ne suit pas, ajuste de 100 à 200 kcal.</p>
-      <h2 class="block-title">Prix et économies</h2>
-      <p>Les prix sont des moyennes estimées en grande surface. Le coût d’un repas compte seulement ce que tu manges (un tiers de paquet de riz, pas le paquet). La liste de courses, elle, arrondit aux conditionnements du rayon.</p>
-      <p>Si tu as coché « Comparer avec mes commandes » dans les préférences, les économies comparent tes jours suivis à ton rythme de commandes d’avant : chaque commande évitée est remplacée par le prix moyen d’un repas maison. Si tu commandes autant ou plus qu’avant, le compteur reste à 0 €.</p>
-      <h2 class="block-title">Conservation des gamelles</h2>
-      <p>Mets la portion du lendemain en boîte et au frigo dès qu’elle a tiédi, dans les 2 heures. Réchauffe-la jusqu’à ce qu’elle soit bien chaude au cœur. Les plats marqués « se congèle » tiennent environ 3 mois au congélateur.</p>
-      <h2 class="block-title">Monsieur Cuisine</h2>
-      <p>Les réglages donnés (durée, température, vitesse, sens inverse) visent un Monsieur Cuisine Smart ou Connect. Adapte-les si ton modèle est différent.</p>
-      <p class="fine">Sources des données nutritionnelles : Anses, Table de composition nutritionnelle des aliments Ciqual, 2020 ; Open Food Facts (licence ODbL) pour les aliments que tu ajoutes. Gamelle donne des estimations et ne remplace pas l’avis d’un médecin ou d’un diététicien.</p>
-    </div>`;
+    <h2 class="block-title help-h">Comment ça marche</h2>
+    <div class="help">${HELP.map(([title, ic, items], i) => `<details class="help-item" ${i === 0 ? 'open' : ''}>
+      <summary>${icon(ic)}<span>${esc(title)}</span>${icon('down', 'help-chev')}</summary>
+      <ul>${items.map((t) => `<li>${t}</li>`).join('')}</ul>
+    </details>`).join('')}</div>
+    <p class="fine help-src">Sources des données nutritionnelles : Anses, table Ciqual 2020 ; Open Food Facts (licence ODbL) pour les aliments que tu ajoutes. Gamelle donne des estimations et ne remplace pas l’avis d’un médecin ou d’un diététicien.</p>`;
 }
