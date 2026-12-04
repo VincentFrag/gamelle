@@ -16,7 +16,7 @@ import {
   renderMore, renderProfile, renderPrefs, renderPrices, renderAccount, renderBackup, renderHelp, renderNews, renderInstall,
 } from './views/more.js';
 
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.12.1';
 
 const routes = [
   [/^\/semaine$/, renderWeek, 'semaine'],

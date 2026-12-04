@@ -81,6 +81,9 @@ function meal(d, rowId) {
   });
   out.parts = pairs(d.parts, 10);
   if (!out.parts.length) delete out.parts;
+  // Produits du commerce d'un repas libre (pour pouvoir les modifier)
+  out.buy = out.kind === 'libre' ? pairs(d.buy, 10) : [];
+  if (!out.buy.length) delete out.buy;
   // Sauce « à l'œil » (par portion) et dessert libre (carré de chocolat, yaourt, produit du commerce…)
   out.sauceParts = pairs(d.sauceParts, 10);
   if (!out.sauceParts.length) delete out.sauceParts;

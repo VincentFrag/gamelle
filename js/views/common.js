@@ -876,7 +876,7 @@ export async function mealActions(day, slot, ctx) {
   items.push({ label: 'Me proposer une recette', value: 'suggest', icon: 'shuffle' });
   if (m && main) items.push({ label: m.dessert || m.cake ? 'Changer le dessert' : 'Ajouter un dessert', value: 'dessert', icon: 'add' });
   if (m && (plan.isCooked(m) || m.kind === 'reste') && (main || m.kind === 'recette')) items.push({ label: 'Portions', value: 'portions', icon: 'sliders' });
-  if (main) items.push({ label: 'Produit du commerce (plat préparé, sandwich…)', value: 'product', icon: 'search' });
+  if (main) items.push({ label: m && m.kind === 'libre' && m.buy ? 'Modifier les produits' : 'Produits du commerce (plat préparé, sandwich…)', value: 'product', icon: m && m.buy ? 'edit' : 'search' });
   items.push({ label: 'Commande (Uber Eats…)', value: 'uber', icon: 'bike' });
   items.push({ label: 'Repas libre (resto, invité…)', value: 'libre', icon: 'fork' });
   if (m && !plan.moveBlock(m)) items.push({ label: 'Déplacer à un autre jour', value: 'move', icon: 'next' });
@@ -884,7 +884,7 @@ export async function mealActions(day, slot, ctx) {
 
   // 4 actions principales en gros boutons, le reste sous « Plus d'options »
   if (m) {
-    const first = items.find((it) => it.value === 'cook') || items.find((it) => it.value === 'free' || it.value === 'compo') || items.find((it) => it.value === 'open');
+    const first = items.find((it) => it.value === 'cook') || (m.buy && items.find((it) => it.value === 'product')) || items.find((it) => it.value === 'free' || it.value === 'compo') || items.find((it) => it.value === 'open');
     if (first) { first.top = true; first.short = first.value === 'cook' ? 'Cuisiner' : first.value === 'open' ? 'Recette' : 'Modifier'; }
     const pick = items.find((it) => it.value === 'pick');
     if (pick) { pick.top = true; pick.short = 'Remplacer'; }
@@ -920,21 +920,7 @@ export async function mealActions(day, slot, ctx) {
       break;
     }
     case 'what': ctx.go(`/quoi?day=${day}&slot=${slot}`); break;
-    case 'product': {
-      const r = await productSheet({ title: 'Produit du commerce', recent: recentFree(), meal: true });
-      if (!r) break;
-      const ing = food.ingredient(r.id);
-      const st = food.sumOf([[r.id, r.qty]]);
-      const r1 = (x) => Math.round(x * 10) / 10;
-      plan.setMeal(day, slot, {
-        kind: 'libre',
-        label: `${ing?.name || 'Produit du commerce'}${ing?.unit === 'pc' ? '' : ` (${calc.fmt0(r.qty)} g)`}`,
-        cost: st.cost ? Math.round(st.cost * 100) / 100 : undefined,
-        kcal: Math.round(st.kcal), p: r1(st.p), c: r1(st.c), f: r1(st.f),
-      });
-      toast(`${ing?.name || 'Produit'} ajouté : ${calc.fmt0(st.kcal)} kcal. Touche le repas pour ajuster ou mettre le prix.`);
-      break;
-    }
+    case 'product': await productMealSheet(day, slot, m && m.kind === 'libre' && m.buy ? m : null); break;
     case 'free': {
       const r = await freeMealSheet(day, slot);
       if (r === 'more') return mealActions(day, slot, ctx);
@@ -1079,4 +1065,73 @@ export async function addToPlan(r, ctx) {
 
 export function emptyIcon(name) {
   return `<span class="empty-icon">${icon(name)}</span>`;
+}
+
+// Repas fait de produits du commerce : plusieurs produits, quantité réglable pour chacun.
+const buyStep = (id) => (food.ingredient(id)?.unit === 'pc' ? 1 : 50);
+function buyQtyLabel(id, q) {
+  const ing = food.ingredient(id);
+  if (ing?.unit === 'pc') return `${food.fmtCount(q)} ${q > 1 ? 'portions' : 'portion'}`;
+  return `${calc.fmt0(q)} ${ing?.unit === 'ml' ? 'ml' : 'g'}`;
+}
+export async function productMealSheet(day, slot, cur) {
+  const chosen = new Map(cur?.buy || []);
+  const add = async () => {
+    const r = await productSheet({ title: 'Ajouter un produit', recent: recentFree(), meal: true });
+    if (r) chosen.set(r.id, (chosen.get(r.id) || 0) + r.qty);
+  };
+  if (!chosen.size) { await add(); if (!chosen.size) return null; }
+  return openSheet({
+    title: `${slot === 'midi' ? 'Midi' : 'Soir'}, ${calc.relDay(day).toLowerCase()}`,
+    wide: true,
+    body: `<section class="buy-meal">
+        <h3 class="group-title">Produits du commerce</h3>
+        <div class="mrows" data-rows></div>
+        <button type="button" class="btn block" data-buy-add>${icon('add')} Ajouter un produit</button>
+        <div class="compo-total" data-total></div>
+        <label class="field"><span>Prix total (€, facultatif)</span><input name="cost" inputmode="decimal" value="${esc(calc.numInput(cur?.cost))}" data-cost placeholder="Ex. : 6,50"></label>
+        <button type="button" class="btn primary block" data-buy-save>Valider ce repas</button>
+      </section>`,
+    onMount(el, api) {
+      const draw = () => {
+        const list = [...chosen];
+        el.querySelector('[data-rows]').innerHTML = list.map(([id, q]) => {
+          const ing = food.ingredient(id);
+          const st = food.sumOf([[id, q]]);
+          return `<div class="mrow is-on"><span class="mrow-name">${esc(ing?.name || id)}<small>${calc.fmt0(st.kcal)} kcal, ${calc.fmt1(st.p)} g de protéines</small></span>
+            <span class="mstep"><button type="button" class="icon-btn small" data-buy-step="${esc(id)}" data-dir="-1" aria-label="Moins">−</button><b>${esc(buyQtyLabel(id, q))}</b><button type="button" class="icon-btn small" data-buy-step="${esc(id)}" data-dir="1" aria-label="Plus">+</button></span></div>`;
+        }).join('') || '<p class="fine">Aucun produit pour l’instant.</p>';
+        const st = food.sumOf(list);
+        el.querySelector('[data-total]').innerHTML = list.length ? `<span class="compo-figs">${macros(st)}</span>` : '';
+        el.querySelector('[data-buy-save]').disabled = !list.length;
+      };
+      el.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-buy-step]');
+        if (b) {
+          const id = b.dataset.buyStep;
+          const n = (chosen.get(id) || 0) + Number(b.dataset.dir) * buyStep(id);
+          if (n <= 0) chosen.delete(id); else chosen.set(id, n);
+          return draw();
+        }
+        if (e.target.closest('[data-buy-add]')) { await add(); return draw(); }
+        if (e.target.closest('[data-buy-save]')) {
+          const list = [...chosen];
+          const st = food.sumOf(list);
+          const r1 = (x) => Math.round(x * 10) / 10;
+          const names = list.map(([id]) => food.ingredient(id)?.name).filter(Boolean);
+          const typed = calc.parseNum(el.querySelector('[data-cost]').value);
+          plan.setMeal(day, slot, {
+            kind: 'libre',
+            label: names.join(' + ').slice(0, 80) || 'Produits du commerce',
+            cost: typed ?? (st.cost ? Math.round(st.cost * 100) / 100 : undefined),
+            kcal: Math.round(st.kcal), p: r1(st.p), c: r1(st.c), f: r1(st.f),
+            buy: list,
+          });
+          toast(`Repas enregistré : ${calc.fmt0(st.kcal)} kcal.`);
+          return api.close(true);
+        }
+      });
+      draw();
+    },
+  });
 }

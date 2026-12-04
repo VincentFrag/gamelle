@@ -207,6 +207,7 @@ export function setMeal(day, slot, data) {
     if (isCooked(meal) && meal.cooked == null) meal.cooked = defaultCooked(slot, s);
     if (!isCooked(meal)) delete meal.cooked;
     if (meal.kind !== 'compo' && meal.kind !== 'reste') { delete meal.parts; delete meal.sauce; delete meal.sauceParts; }
+    if (meal.kind !== 'libre') delete meal.buy;
     b.put('meal', id, meal);
     syncLeftover(b, day, slot, meal);
   });
