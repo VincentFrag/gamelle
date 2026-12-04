@@ -1,6 +1,12 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.11.0', date: '2026-12-04', items: [
+    'Écran Recettes réorganisé : en haut, le type de recette (Plats, Petits-déj, Collations, Desserts, Gâteaux, Sauces, Mes recettes) ; en dessous, des critères à combiner (Végétarien + 25 min max, par exemple).',
+    'Bouton « Nouvelle » bien visible pour créer ta recette.',
+    'La recherche fouille toutes les recettes et range les résultats par type.',
+    'Les aliments et leurs prix restent dans Plus > Aliments et prix.',
+  ] },
   { v: '1.10.1', date: '2026-12-04', items: [
     'Recettes : quand un filtre mélange plusieurs types (Végétarien, 25 min max…), la liste est rangée en Plats, Petits-déj, Collations, Desserts et Sauces.',
     'Le premier lancement et les vidéos ne cochent plus créatine ni whey d’office.',

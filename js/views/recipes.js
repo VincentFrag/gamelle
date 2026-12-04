@@ -6,46 +6,42 @@ import { esc, icon, openSheet, menuSheet, confirmSheet, toast, formData } from '
 import { priceTag, recipeRow, addToPlan, styleTag, myCakeSheet } from './common.js';
 import { EQUIP, STYLES, RAYONS, UNITS } from '../clean.js';
 
-const FILTERS = [
-  ['plats', 'Plats'],
-  ['budget', 'Petit budget'],
-  ['equilibre', 'Équilibrés'],
-  ['leger', 'Légers'],
-  ['plaisir', 'Versions maison'],
-  ['sauce', 'Sauces'],
-  ['dessert', 'Desserts'],
-  ['lot', 'Gâteaux de la semaine'],
-  ['petitdej', 'Petits-déj'],
-  ['collation', 'Collations'],
-  ['mc', 'Monsieur Cuisine'],
-  ['rapide', '25 min max'],
-  ['vege', 'Végétarien'],
-  ['congel', 'Se congèle'],
-  ['perso', 'Mes recettes'],
+// Deux niveaux : le type de recette (un seul à la fois), puis des critères cumulables.
+const TYPES = [
+  ['diner', 'Plats'], ['petitdej', 'Petits-déj'], ['collation', 'Collations'], ['dessert', 'Desserts'],
+  ['lot', 'Gâteaux'], ['sauce', 'Sauces'], ['perso', 'Mes recettes'],
+];
+const CRITERIA = [
+  ['vege', 'Végétarien'], ['rapide', '25 min max'], ['budget', 'Petit budget'], ['equilibre', 'Équilibrés'],
+  ['leger', 'Légers'], ['plaisir', 'Versions maison'], ['congel', 'Se congèle'], ['mc', 'Monsieur Cuisine'],
 ];
 
-const state = { filter: 'plats', q: '' };
+const state = { type: 'diner', crit: new Set(), q: '' };
+
+function isType(r, t) {
+  switch (t) {
+    case 'perso': return !r.base;
+    case 'lot': return food.isLot(r);
+    case 'dessert': return r.cat === 'dessert' && !food.isLot(r);
+    default: return r.cat === t;
+  }
+}
 
 function matches(r, f) {
   switch (f) {
-    case 'plats': return r.cat === 'diner';
-    case 'budget': return r.cat === 'diner' && r.style !== 'plaisir' && (food.recipeStats(r).cost <= 2.3 || (r.tags || []).includes('budget'));
-    case 'equilibre': case 'leger': case 'plaisir': return r.cat === 'diner' && r.style === f;
-    case 'petitdej': case 'collation': case 'sauce': return r.cat === f;
-    case 'dessert': return r.cat === 'dessert' && !food.isLot(r);
-    case 'lot': return food.isLot(r);
+    case 'budget': return r.style !== 'plaisir' && (food.recipeStats(r).cost <= 2.3 || (r.tags || []).includes('budget'));
+    case 'equilibre': case 'leger': case 'plaisir': return r.style === f;
     case 'mc': return Boolean(r.mc) || (r.equip || []).includes('mc');
     case 'rapide': return r.time <= 25;
     case 'vege': return (r.tags || []).includes('vege') || (r.cat !== 'diner' && !r.ing.some(([id]) => ['viandes'].includes(food.ingredient(id)?.rayon)));
     case 'congel': return Boolean(r.freeze);
-    case 'perso': return !r.base;
     default: return true;
   }
 }
 
 const GROUPS = [['diner', 'Plats'], ['petitdej', 'Petits-déj'], ['collation', 'Collations'], ['dessert', 'Desserts'], ['lot', 'Gâteaux de la semaine'], ['sauce', 'Sauces']];
 const groupOf = (r) => (food.isLot(r) ? 'lot' : r.cat);
-// Liste rangée par type (plats, desserts…) quand un filtre ou une recherche en mélange plusieurs.
+// Liste rangée par type quand elle en mélange plusieurs (recherche, Mes recettes).
 function grouped(list) {
   const keys = GROUPS.map(([k]) => k);
   const used = [...new Set(list.map(groupOf))];
@@ -59,25 +55,36 @@ function grouped(list) {
 
 export function renderRecipes(view, ctx) {
   view.innerHTML = `
-    ${ctx.pageHead('Recettes', { actions: `<a class="icon-btn" href="#/recettes/nouvelle" aria-label="Nouvelle recette">${icon('add')}</a>` })}
-    <label class="search page-search"><span class="sr-only">Rechercher</span>${icon('search')}<input type="search" placeholder="Recette ou ingrédient" value="${esc(state.q)}" data-q autocomplete="off"></label>
-    <div class="chips scroll" role="group" aria-label="Filtres">
-      ${FILTERS.map(([k, l]) => `<button class="chip ${state.filter === k ? 'is-on' : ''}" data-f="${k}">${esc(l)}</button>`).join('')}
-      <a class="chip chip-link" href="#/aliments">${icon('add')} Aliments</a>
-    </div>
+    ${ctx.pageHead('Recettes', { actions: `<a class="btn small primary head-btn" href="#/recettes/nouvelle">${icon('add')}<span>Nouvelle</span></a>` })}
+    <label class="search page-search"><span class="sr-only">Rechercher</span>${icon('search')}<input type="search" placeholder="Chercher un plat ou un ingrédient" value="${esc(state.q)}" data-q autocomplete="off"></label>
+    <div class="rec-types" role="tablist" aria-label="Type de recette" data-types></div>
+    <div class="rec-crit" role="group" aria-label="Critères" data-crits></div>
     <div data-list></div>`;
 
+  const drawBars = () => {
+    view.querySelector('[data-types]').innerHTML = TYPES.map(([k, l]) => `<button role="tab" class="rec-type ${!state.q && state.type === k ? 'is-on' : ''}" aria-selected="${!state.q && state.type === k}" data-t="${k}">${esc(l)}</button>`).join('');
+    view.querySelector('[data-crits]').innerHTML = CRITERIA.map(([k, l]) => `<button class="chip small ${state.crit.has(k) ? 'is-on' : ''}" aria-pressed="${state.crit.has(k)}" data-c="${k}">${state.crit.has(k) ? icon('check') : ''}${esc(l)}</button>`).join('')
+      + (state.crit.size ? '<button class="link-btn" data-c-clear>Effacer</button>' : '');
+  };
+
   const draw = () => {
+    drawBars();
     const nq = food.norm(state.q);
     const list = food.recipes()
-      .filter((r) => matches(r, state.filter))
+      .filter((r) => (nq ? true : isType(r, state.type)))
+      .filter((r) => [...state.crit].every((c) => matches(r, c)))
       .filter((r) => !nq || food.norm(r.name).includes(nq) || r.ing.some(([id]) => food.norm(food.ingredient(id)?.name).includes(nq)))
-      .sort((a, b) => (state.filter === 'budget' ? food.recipeStats(a).cost - food.recipeStats(b).cost : 0) || a.name.localeCompare(b.name, 'fr'));
-    const hint = {
-      budget: 'Plats équilibrés autour de 1,50 à 2 € la portion, du moins cher au plus cher. Pour une fin de mois difficile, active aussi « Petit budget » (bouton des propositions de la Semaine) : Gamelle les choisira pour toi.', plaisir: 'Tes commandes habituelles, faites maison. Gamelle en glisse au plus une par semaine dans ses propositions (réglable).', sauce: 'Pour relever un plat simple : pâtes ou riz, une protéine, un légume. Le bouton « Ajouter au planning » compose l’assiette.', lot: 'Préparés une fois, mangés en parts dans la semaine. Prix et valeurs par part.', dessert: 'À ajouter à un repas en deux gestes, depuis l’écran Semaine.' }[state.filter];
+      .sort((a, b) => (state.crit.has('budget') ? food.recipeStats(a).cost - food.recipeStats(b).cost : 0) || a.name.localeCompare(b.name, 'fr'));
+    const hint = nq ? '' : {
+      plaisir: state.crit.has('plaisir') ? 'Tes commandes habituelles, faites maison. Gamelle en glisse au plus une par semaine dans ses propositions (réglable).' : '',
+      sauce: 'Pour relever un plat simple : pâtes ou riz, une protéine, un légume. Le bouton « Ajouter au planning » compose l’assiette.',
+      lot: 'Préparés une fois, mangés en parts dans la semaine. Prix et valeurs par part.',
+      dessert: 'À ajouter à un repas en deux gestes, depuis l’écran Semaine.',
+    }[state.crit.has('plaisir') ? 'plaisir' : state.type];
+    const unit = !nq && state.type === 'lot' ? 'par part' : 'par portion';
     view.querySelector('[data-list]').innerHTML = list.length
-      ? `${hint ? `<p class="block-sub">${esc(hint)}</p>` : ''}${state.filter === 'lot' ? `<button class="btn primary add-top" data-my-cake>${icon('add')} Créer mon gâteau</button>` : ''}<p class="list-count">${list.length} recette${list.length > 1 ? 's' : ''}, prix et valeurs ${state.filter === 'lot' ? 'par part' : 'par portion'}</p>${grouped(list)}`
-      : `<p class="empty">${state.filter === 'perso' && !nq ? 'Tu n’as pas encore créé de recette. Le bouton + en haut permet d’en ajouter une, ou de partir d’une recette existante avec « Dupliquer ».' : 'Aucune recette ne correspond.'}</p>`;
+      ? `${hint ? `<p class="block-sub">${esc(hint)}</p>` : ''}${!nq && state.type === 'lot' ? `<button class="btn primary add-top" data-my-cake>${icon('add')} Créer mon gâteau</button>` : ''}<p class="list-count">${list.length} recette${list.length > 1 ? 's' : ''}${nq ? ' trouvée' + (list.length > 1 ? 's' : '') : ''}, prix et valeurs ${unit}</p>${nq || state.type === 'perso' ? grouped(list) : `<div class="list">${list.map((r) => recipeRow(r)).join('')}</div>`}`
+      : `<div class="empty">${state.type === 'perso' && !nq && !state.crit.size ? 'Tu n’as pas encore créé de recette. Ajoute la tienne, ou pars d’une recette existante avec « Dupliquer ».' : 'Aucune recette ne correspond.'}${state.crit.size ? ' <button class="link-btn" data-c-clear>Effacer les critères</button>' : ''}</div>${state.type === 'perso' && !nq ? `<a class="btn primary block" href="#/recettes/nouvelle">${icon('add')} Créer une recette</a>` : ''}`;
   };
   view.querySelector('[data-q]').addEventListener('input', (e) => { state.q = e.target.value; draw(); });
   view.addEventListener('click', async (e) => {
@@ -89,11 +96,15 @@ export function renderRecipes(view, ctx) {
       }
       return;
     }
-    const c = e.target.closest('[data-f]');
-    if (!c) return;
-    state.filter = c.dataset.f;
-    view.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('is-on', b === c));
-    draw();
+    const t = e.target.closest('[data-t]');
+    if (t) {
+      state.type = t.dataset.t;
+      if (state.q) { state.q = ''; view.querySelector('[data-q]').value = ''; }
+      draw(); return;
+    }
+    const c = e.target.closest('[data-c]');
+    if (c) { state.crit.has(c.dataset.c) ? state.crit.delete(c.dataset.c) : state.crit.add(c.dataset.c); draw(); return; }
+    if (e.target.closest('[data-c-clear]')) { state.crit.clear(); draw(); }
   });
   draw();
 }

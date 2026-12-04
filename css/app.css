@@ -1288,3 +1288,16 @@ body.is-dragging, body.is-dragging * { -webkit-user-select: none; user-select: n
 .help-src { margin-top: 16px; }
 .rec-group { margin-top: 18px; display: flex; align-items: baseline; gap: 6px; }
 .rec-group small { font-weight: 500; opacity: .6; font-size: .8em; }
+
+/* ---------- Recettes : types en onglets, critères cumulables ---------- */
+.rec-types { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)) 10px; padding: 0 var(--pad); border-bottom: 1px solid var(--line); }
+.rec-types::-webkit-scrollbar, .rec-crit::-webkit-scrollbar { display: none; }
+.rec-type { flex: none; min-height: 44px; padding: 0 12px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted, inherit); font-weight: 600; font-size: 15px; opacity: .7; }
+.rec-type.is-on { opacity: 1; color: var(--ink); border-bottom-color: currentColor; }
+.rec-crit { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)) 12px; padding: 0 var(--pad) 2px; }
+.rec-crit .chip { flex: none; min-height: 34px; padding: 0 12px; font-size: 14px; display: inline-flex; align-items: center; gap: 4px; }
+.rec-crit .chip svg { width: 16px; height: 16px; }
+.rec-crit .link-btn { flex: none; }
+@media (hover: hover) and (pointer: fine), (min-width: 900px) {
+  .rec-types, .rec-crit { flex-wrap: wrap; overflow: visible; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+}
