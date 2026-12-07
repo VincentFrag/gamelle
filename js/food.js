@@ -34,7 +34,7 @@ export const COMPO = {
       ['pates', 90, 'Pâtes : dans l’eau bouillante salée, selon le paquet.', 600],
       ['riz', 75, 'Riz : dans l’eau bouillante salée.', 660],
       ['riz_basmati', 75, 'Riz basmati : dans l’eau bouillante salée.', 660],
-      ['semoule', 70, 'Semoule : verse le même volume d’eau bouillante salée, couvre 5 minutes, égraine.', 300],
+      ['semoule', 70, 'Semoule : verse 1,4 ml d’eau bouillante salée par gramme (100 ml pour 70 g) avec un filet d’huile, couvre 5 minutes, égrène à la fourchette.', 300],
       ['quinoa', 70, 'Quinoa : rince-le, puis dans l’eau bouillante salée.', 720],
       ['pdt', 250, 'Pommes de terre : en morceaux, dans l’eau froide salée portée à ébullition.', 1200],
       ['patate_douce', 250, 'Patate douce : en cubes, au four à 200 °C avec un filet d’huile.', 1500],
