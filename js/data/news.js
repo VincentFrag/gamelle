@@ -1,6 +1,9 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.12.2', date: '2026-12-07', items: [
+    'Mode cuisine : les quantités d’eau écrites dans les étapes (semoule, bouillon…) suivent maintenant le nombre de portions. La cuisson de la semoule est précisée : même volume d’eau que de semoule.',
+  ] },
   { v: '1.12.1', date: '2026-12-04', items: [
     'Produits du commerce : plusieurs produits dans un même repas, chacun avec sa quantité (− et +), et un prix total facultatif. « Modifier » sur le repas permet d’y revenir.',
   ] },

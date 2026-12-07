@@ -15,6 +15,12 @@ export function renderCook(view, ctx, id) {
   const steps = useMc ? r.mc : r.steps;
   const mealKey = ctx.query.meal || null;
   const factor = portions / r.serves;
+  // Les quantités écrites dans les étapes (eau, bouillon…) suivent le nombre de portions
+  const scaleText = (t) => (factor === 1 ? t : t.replace(/(\d+(?:[.,]\d+)?)\s?(ml|cl|g|kg|l)\b/g, (m, n, u) => {
+    const v = Number(n.replace(',', '.')) * factor;
+    const r = u === 'ml' || u === 'g' ? Math.round(v / 5) * 5 || 5 : Math.round(v * 10) / 10;
+    return `${String(r).replace('.', ',')} ${u}`;
+  }));
   let i = 0;
   const checked = new Set();
   ctx.wake.enable();
@@ -42,7 +48,7 @@ export function renderCook(view, ctx, id) {
         <div class="cook-progress" aria-hidden="true">${steps.map((_, k) => `<span class="${k < i ? 'is-done' : k === i ? 'is-now' : ''}"></span>`).join('')}</div>
         <main class="cook-body">
           <p class="cook-count">Étape ${i + 1} sur ${steps.length}</p>
-          <p class="cook-step">${esc(st.t)}</p>
+          <p class="cook-step">${esc(scaleText(st.t))}</p>
           ${st.s ? `<button class="btn cook-timer" data-timer="${st.s}">${icon('timer')} Lancer ${esc(calc.fmtMinutes(st.s))}</button>` : ''}
           ${i === 0 ? `<details class="cook-ing"><summary>Préparer les ingrédients</summary>${ingredientsHtml()}</details>` : ''}
         </main>
