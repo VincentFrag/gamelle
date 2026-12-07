@@ -1,6 +1,9 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.12.3', date: '2026-12-07', items: [
+    'Étapes de cuisine relues : riz, quinoa et boulgour (grande casserole d’eau bouillante salée, puis égouttés), lentilles avec la quantité d’eau, riz lancé au bon moment dans les plats qui mijotent longtemps (curry coco, dahl, tikka), semoule versée dans l’eau dans le bon sens.',
+  ] },
   { v: '1.12.2', date: '2026-12-07', items: [
     'Mode cuisine : les quantités d’eau écrites dans les étapes (semoule, bouillon…) suivent maintenant le nombre de portions. Semoule : autant de ml d’eau que de grammes, hors du feu, avec un filet d’huile.',
   ] },

@@ -18,12 +18,12 @@ export const RECIPES = [
     ing: [['poulet', 300], ['oignon', 1], ['ail', 2], ['gingembre', 10], ['curry', 8], ['huile', 10],
       ['lait_coco', 200], ['tomates_concassees', 200], ['epinards', 150], ['riz_basmati', 150], ['coriandre', 0.5]],
     steps: [
-      { t: 'Porte une casserole d’eau salée à ébullition et fais cuire le riz.', s: 660 },
       { t: 'Émince l’oignon, hache l’ail et le gingembre, coupe le poulet en dés.' },
       { t: 'Fais revenir l’oignon dans l’huile à feu moyen.', s: 180 },
       { t: 'Ajoute l’ail, le gingembre et le curry, remue 1 minute.', s: 60 },
       { t: 'Ajoute le poulet et saisis-le sur toutes les faces.', s: 240 },
       { t: 'Verse le lait de coco et les tomates, laisse mijoter à petit feu.', s: 600 },
+      { t: 'Pendant ce temps, porte une grande casserole d’eau salée à ébullition, fais-y cuire le riz, puis égoutte.', s: 660 },
       { t: 'Ajoute les épinards encore surgelés et laisse cuire en remuant.', s: 240 },
       { t: 'Sers avec le riz et la coriandre ciselée. Mets la deuxième portion en boîte.' },
     ],
@@ -45,7 +45,7 @@ export const RECIPES = [
       { t: 'Fais revenir l’oignon et le poivron dans l’huile.', s: 300 },
       { t: 'Ajoute la viande, l’ail, le cumin et le paprika. Fais dorer en émiettant.', s: 300 },
       { t: 'Ajoute le concentré, les tomates et les haricots rincés. Couvre et laisse mijoter à petit feu.', s: 1200 },
-      { t: 'Pendant ce temps, fais cuire le riz dans l’eau salée.', s: 660 },
+      { t: 'Pendant ce temps, fais cuire le riz dans une grande casserole d’eau bouillante salée, puis égoutte.', s: 660 },
       { t: 'Goûte, sale et poivre. Le chili est encore meilleur réchauffé le lendemain.' },
     ],
     mc: [
@@ -81,7 +81,7 @@ export const RECIPES = [
     time: 25, serves: 2, equip: ['plaques'], freeze: false, gamelle: true, tags: ['poisson'],
     ing: [['saumon', 260], ['riz_basmati', 140], ['brocoli', 400], ['sauce_soja', 20], ['miel', 10], ['citron', 0.5]],
     steps: [
-      { t: 'Fais cuire le riz dans l’eau salée.', s: 660 },
+      { t: 'Fais cuire le riz dans une grande casserole d’eau bouillante salée, puis égoutte.', s: 660 },
       { t: 'Fais cuire le brocoli à la vapeur ou dans l’eau bouillante.', s: 420 },
       { t: 'Mélange la sauce soja, le miel et le jus du demi-citron.' },
       { t: 'Saisis le saumon côté peau dans une poêle chaude, sans matière grasse.', s: 240 },
@@ -232,9 +232,10 @@ export const RECIPES = [
     ing: [['lentilles_corail', 160], ['lait_coco', 200], ['tomates_concassees', 400], ['oignon', 1], ['ail', 2],
       ['gingembre', 10], ['curry', 8], ['cumin', 2], ['huile', 5], ['epinards', 150], ['riz_basmati', 100], ['skyr', 150]],
     steps: [
-      { t: 'Rince les lentilles. Fais cuire le riz.', s: 660 },
+      { t: 'Rince les lentilles.' },
       { t: 'Fais revenir l’oignon, l’ail et le gingembre hachés dans l’huile avec les épices.', s: 240 },
       { t: 'Ajoute les lentilles, les tomates, le lait de coco et 300 ml d’eau. Laisse mijoter en remuant.', s: 1080 },
+      { t: 'Pendant ce temps, fais cuire le riz dans une grande casserole d’eau bouillante salée, puis égoutte.', s: 660 },
       { t: 'Ajoute les épinards et laisse cuire.', s: 240 },
       { t: 'Sers avec le riz et une bonne cuillerée de skyr.' },
     ],
@@ -288,7 +289,7 @@ export const RECIPES = [
     ing: [['lentilles_vertes', 160], ['carotte', 3], ['oignon', 1], ['bouillon', 1], ['oeuf', 4], ['moutarde', 10],
       ['huile_olive', 10], ['herbes', 1], ['pain_complet', 80]],
     steps: [
-      { t: 'Mets les lentilles, les carottes en rondelles, l’oignon coupé et le cube de bouillon dans 3 fois leur volume d’eau froide. Porte à ébullition puis laisse cuire.', s: 1500 },
+      { t: 'Mets les lentilles, les carottes en rondelles, l’oignon coupé et le cube de bouillon dans 600 ml d’eau froide. Porte à ébullition puis laisse cuire à frémissement.', s: 1500 },
       { t: 'Fais cuire les œufs 6 minutes dans l’eau bouillante, refroidis-les et écale-les.', s: 360 },
       { t: 'Égoutte les lentilles, mélange-les avec la moutarde, l’huile et les herbes.' },
       { t: 'Sers avec les œufs mollets coupés en deux et le pain.' },
@@ -312,7 +313,7 @@ export const RECIPES = [
     ing: [['lentilles_vertes', 160], ['oeuf', 4], ['thon', 140], ['tomates_cerises', 200], ['oignon', 0.5],
       ['moutarde', 10], ['huile_olive', 15], ['vinaigre', 10], ['persil', 0.5]],
     steps: [
-      { t: 'Fais cuire les lentilles dans 3 fois leur volume d’eau froide, sans sel.', s: 1200 },
+      { t: 'Mets les lentilles dans une casserole, couvre-les d’eau froide (environ 600 ml pour 160 g), sans sel. Porte à ébullition, puis laisse cuire à frémissement, sans couvrir.', s: 1200 },
       { t: 'Fais cuire les œufs 9 minutes dans l’eau bouillante, puis refroidis-les.', s: 540 },
       { t: 'Mélange la moutarde, le vinaigre, l’huile, sel et poivre.' },
       { t: 'Égoutte les lentilles et mélange-les tièdes à la vinaigrette, avec l’oignon haché.' },
@@ -407,10 +408,10 @@ export const RECIPES = [
       ['coulis', 300], ['creme', 100], ['riz_basmati', 150], ['coriandre', 0.5]],
     steps: [
       { t: 'Mélange le poulet en dés avec le yaourt et la moitié des épices. Laisse mariner (idéalement 1 h au frigo).', s: 900 },
-      { t: 'Fais cuire le riz.', s: 660 },
       { t: 'Fais dorer le poulet égoutté dans la moitié de l’huile à feu vif, réserve.', s: 360 },
       { t: 'Fais revenir l’oignon, l’ail et le gingembre hachés dans le reste d’huile avec le reste des épices.', s: 300 },
       { t: 'Ajoute le coulis et laisse réduire.', s: 480 },
+      { t: 'Pendant ce temps, fais cuire le riz dans une grande casserole d’eau bouillante salée, puis égoutte.', s: 660 },
       { t: 'Ajoute la crème et le poulet, laisse mijoter.', s: 300 },
       { t: 'Sers avec le riz et la coriandre.' },
     ],
@@ -830,7 +831,7 @@ export const RECIPES = [
     ing: [['tofu', 300], ['brocoli', 300], ['riz_basmati', 150], ['sauce_soja', 30], ['miel', 10], ['gingembre', 10],
       ['ail', 2], ['huile', 15], ['maizena', 8]],
     steps: [
-      { t: 'Fais cuire le riz dans une casserole d’eau salée.', s: 660 },
+      { t: 'Fais cuire le riz dans une grande casserole d’eau bouillante salée, puis égoutte.', s: 660 },
       { t: 'Coupe le tofu en dés, sèche-le et roule-le dans la maïzena.' },
       { t: 'Fais-le dorer dans l’huile bien chaude, en remuant de temps en temps.', s: 480 },
       { t: 'Ajoute le brocoli en petits bouquets, l’ail et le gingembre hachés, et 3 cuillères d’eau. Couvre.', s: 300 },
@@ -844,7 +845,7 @@ export const RECIPES = [
     ing: [['pois_chiches', 400], ['epinards', 200], ['lait_coco', 200], ['tomates_concassees', 200], ['oignon', 1],
       ['ail', 2], ['gingembre', 10], ['curry', 8], ['huile', 10], ['riz_basmati', 140], ['citron_vert', 0.5]],
     steps: [
-      { t: 'Lance le riz dans une casserole d’eau salée.', s: 660 },
+      { t: 'Lance le riz dans une grande casserole d’eau bouillante salée, puis égoutte.', s: 660 },
       { t: 'Fais revenir l’oignon émincé dans l’huile.', s: 240 },
       { t: 'Ajoute l’ail, le gingembre et le curry, remue 1 minute.', s: 60 },
       { t: 'Ajoute les pois chiches égouttés, les tomates et le lait de coco. Laisse mijoter.', s: 600 },
@@ -899,7 +900,7 @@ export const RECIPES = [
     steps: [
       { t: 'Préchauffe le four à 210 °C. Coupe la patate douce en dés.' },
       { t: 'Mélange patate douce et pois chiches égouttés avec l’huile, le paprika et du sel. Enfourne.', s: 1500 },
-      { t: 'Pendant ce temps, fais cuire le quinoa.', s: 720 },
+      { t: 'Pendant ce temps, rince le quinoa et fais-le cuire comme des pâtes dans une grande casserole d’eau bouillante salée, puis égoutte.', s: 720 },
       { t: 'Mélange le yaourt grec avec la moitié du jus de citron, sel et poivre.' },
       { t: 'Monte les bols : salade, quinoa, légumes rôtis, concombre et avocat. Nappe de sauce.' },
       { t: 'Pour la gamelle, garde la sauce et l’avocat à part.' },
@@ -982,7 +983,7 @@ export const RECIPES = [
     steps: [
       { t: 'Préchauffe le four à 210 °C. Coupe les aubergines en dés, mélange avec l’huile, le cumin et du sel.' },
       { t: 'Enfourne avec les tomates cerises.', s: 1500 },
-      { t: 'Fais cuire le boulgour dans 2 fois son volume d’eau salée, à couvert.', s: 720 },
+      { t: 'Fais cuire le boulgour comme des pâtes dans une grande casserole d’eau bouillante salée, puis égoutte.', s: 720 },
       { t: 'Mélange boulgour, légumes, pois chiches égouttés, jus de citron et persil. Émiette la feta dessus.' },
     ],
   },
@@ -994,7 +995,7 @@ export const RECIPES = [
     steps: [
       { t: 'Préchauffe le four à 210 °C. Coupe la butternut en cubes et l’oignon en quartiers, arrose d’huile.' },
       { t: 'Enfourne en remuant à mi-cuisson.', s: 1800 },
-      { t: 'Fais cuire les lentilles dans l’eau non salée, sale en fin de cuisson.', s: 1200 },
+      { t: 'Mets les lentilles dans une casserole, couvre-les d’eau froide (environ 500 ml pour 140 g), sans sel. Laisse cuire à frémissement, sale en fin de cuisson, puis égoutte.', s: 1200 },
       { t: 'Mélange vinaigre, moutarde et un filet d’huile, assaisonne les lentilles.' },
       { t: 'Sers lentilles, butternut, salade, chèvre émietté et noix concassées.' },
     ],
