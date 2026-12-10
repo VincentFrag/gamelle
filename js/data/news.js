@@ -1,6 +1,10 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.13.0', date: '2026-12-10', items: [
+    'Nouveau bouton « Se déconnecter partout » dans Plus > Compte : en cas de téléphone perdu ou prêté, il ferme ta session sur tous tes appareils, dans Gamelle comme dans Fonte.',
+    'Nouveau mot de passe : 10 caractères minimum, comme dans Fonte.',
+  ] },
   { v: '1.12.3', date: '2026-12-07', items: [
     'Étapes de cuisine relues : riz, quinoa et boulgour (grande casserole d’eau bouillante salée, puis égouttés), lentilles avec la quantité d’eau, riz lancé au bon moment dans les plats qui mijotent longtemps (curry coco, dahl, tikka), semoule versée dans l’eau dans le bon sens.',
   ] },

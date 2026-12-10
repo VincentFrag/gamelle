@@ -297,6 +297,7 @@ code { font-size: .92em; background: var(--surface-2); padding: 1px 5px; border-
 .btn.primary:hover { filter: brightness(1.06); }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn.ghost { background: transparent; border-style: dashed; color: var(--ink-2); }
+.btn.danger-ghost { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
 .btn.small { min-height: 36px; padding: 0 14px; font-size: 15px; border-radius: 10px; }
 .btn.block { width: 100%; margin-top: 14px; }
 .btn .icon { width: 20px; height: 20px; }

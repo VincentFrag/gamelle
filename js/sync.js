@@ -169,11 +169,19 @@ export async function changePassword(password) {
   if (error) throw error;
 }
 
-export async function signOut() {
-  try {
-    await client.auth.signOut({ scope: 'local' });
-  } catch (e) {
-    console.error(e);
+// scope 'local' : cet appareil seulement. 'global' : tous les appareils du compte, Fonte compris
+// (les autres appareils sont déconnectés au plus tard une heure après).
+export async function signOut({ everywhere = false } = {}) {
+  if (everywhere) {
+    // Ici l'erreur remonte : on ne veut pas faire croire que les autres appareils sont déconnectés.
+    const { error } = await client.auth.signOut({ scope: 'global' });
+    if (error) throw error;
+  } else {
+    try {
+      await client.auth.signOut({ scope: 'local' });
+    } catch (e) {
+      console.error(e);
+    }
   }
   await store.wipe();
   session = null;

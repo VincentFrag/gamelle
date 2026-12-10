@@ -374,13 +374,15 @@ export function renderAccount(view, ctx) {
         <div class="row-actions">
           <button class="btn primary" data-sync>${icon('sync')}<span>Synchroniser maintenant</span></button>
           <button class="btn" data-out>Se déconnecter</button>
-        </div></section>
+        </div>
+        <p class="block-sub">Téléphone perdu ou prêté ? « Se déconnecter partout » ferme ta session sur tous tes appareils, celui-ci compris, dans Gamelle comme dans Fonte.</p>
+        <div class="row-actions"><button class="btn danger-ghost" data-out-all>Se déconnecter partout</button></div></section>
         <form class="block form" data-pass>
           <h2 class="block-title">Changer mon mot de passe</h2>
           <input type="email" name="email" autocomplete="username" value="${esc(st.email || '')}" hidden>
-          <label class="field"><span>Nouveau mot de passe</span><input type="password" name="p1" autocomplete="new-password" minlength="8" required></label>
-          <label class="field"><span>Encore une fois</span><input type="password" name="p2" autocomplete="new-password" minlength="8" required></label>
-          <p class="block-sub">8 caractères minimum. Il change aussi pour Fonte, qui utilise le même compte.</p>
+          <label class="field"><span>Nouveau mot de passe</span><input type="password" name="p1" autocomplete="new-password" minlength="10" required></label>
+          <label class="field"><span>Encore une fois</span><input type="password" name="p2" autocomplete="new-password" minlength="10" required></label>
+          <p class="block-sub">10 caractères minimum, comme dans Fonte. Il change aussi pour Fonte, qui utilise le même compte.</p>
           <button class="btn primary" type="submit">Changer le mot de passe</button>
         </form>
         <p class="block-sub">C’est le même compte que Fonte, mais les données de Gamelle restent à part.</p>`;
@@ -400,6 +402,7 @@ export function renderAccount(view, ctx) {
     if (e.target.matches('[data-pass]')) {
       const f = formData(e.target);
       if (f.p1 !== f.p2) { toast('Les deux mots de passe ne sont pas identiques.', { kind: 'error', duration: 5000 }); return; }
+      if (f.p1.length < 10) { toast('Le mot de passe doit faire au moins 10 caractères.', { kind: 'error', duration: 5000 }); return; }
       const btn = e.target.querySelector('[type=submit]');
       btn.disabled = true;
       try {
@@ -439,6 +442,21 @@ export function renderAccount(view, ctx) {
   });
   view.addEventListener('click', async (e) => {
     if (e.target.closest('[data-sync]')) sync.syncNow();
+    if (e.target.closest('[data-out-all]')) {
+      const pending = store.pendingCount();
+      const ok = await confirmSheet('Se déconnecter partout', `Tous tes appareils seront déconnectés, celui-ci compris, dans Gamelle et dans Fonte (les autres au plus tard dans une heure). Il faudra te reconnecter sur chacun. ${pending
+        ? `Attention : ${pending} modification${pending > 1 ? 's n’ont' : ' n’a'} pas encore été envoyée${pending > 1 ? 's' : ''} et ser${pending > 1 ? 'ont perdues' : 'a perdue'}. Les données de cet appareil seront effacées.`
+        : 'Les données seront effacées de cet appareil. Elles restent dans ton compte et reviendront à la prochaine connexion.'}`, { ok: 'Se déconnecter partout', danger: true });
+      if (!ok) return;
+      try {
+        await sync.signOut({ everywhere: true });
+      } catch (err) {
+        toast('Déconnexion impossible : vérifie ta connexion à Internet et réessaie.', { kind: 'error', duration: 6000 });
+        return;
+      }
+      draw();
+      return;
+    }
     if (e.target.closest('[data-out]')) {
       const pending = store.pendingCount();
       const ok = await confirmSheet('Se déconnecter', pending
