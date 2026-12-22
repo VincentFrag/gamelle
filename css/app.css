@@ -1305,3 +1305,21 @@ body.is-dragging, body.is-dragging * { -webkit-user-select: none; user-select: n
 
 .mqty { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 82px; font-size: 13.5px; font-weight: 700; }
 .mstep .mqty input { width: 58px; min-height: 36px; padding: 0 4px; text-align: right; font: inherit; font-size: 16px; }
+
+/* Calories et macros dans la carte Aujourd’hui */
+.day-macros { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.dm-kcal { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 5px; font-size: 15px; }
+.dm-kcal b { font-size: 20px; font-weight: 800; }
+.dm-kcal small { color: var(--ink-2); font-size: 12.5px; }
+.day-macros .gauge-track .gauge-fill { display: block; height: 100%; background: var(--accent); }
+.dm-split { display: flex; gap: 2px; height: 10px; margin: 10px 0 6px; border-radius: 5px; overflow: hidden; }
+.dm-split .dm-p { background: var(--c-p); }
+.dm-split .dm-c { background: var(--c-c); }
+.dm-split .dm-f { background: var(--c-f); }
+.dm-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dm-col { display: flex; flex-direction: column; margin: 0; padding-left: 8px; border-left: 3px solid; font-size: 12.5px; color: var(--ink-2); }
+.dm-col.dm-p { border-color: var(--c-p); }
+.dm-col.dm-c { border-color: var(--c-c); }
+.dm-col.dm-f { border-color: var(--c-f); }
+.dm-col b { color: var(--ink); font-size: 15px; white-space: nowrap; }
+.dm-col b small { font-weight: 500; color: var(--ink-2); }

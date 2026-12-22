@@ -26,6 +26,22 @@ function streakText(n) {
   return `<span class="habit-streak"><b>${n}</b> jour${n > 1 ? 's' : ''} d’affilée</span>`;
 }
 
+// Calories et macros du jour : repas prévus, desserts, craquages et prises, avec la part de chaque macro.
+function dayMacros(day) {
+  const st = plan.dayStats(day);
+  if (!st.kcal) return '';
+  const tg = calc.targets();
+  const parts = [['p', 'Protéines', 4], ['c', 'Glucides', 4], ['f', 'Lipides', 9]];
+  const total = parts.reduce((n, [k, , e]) => n + st[k] * e, 0);
+  return `<div class="day-macros">
+    <p class="dm-kcal"><span><b>${calc.fmt0(st.kcal)}</b>${tg.ready ? ` / ${calc.fmt0(tg.kcal)}` : ''} kcal</span><small>repas prévus compris</small></p>
+    ${tg.ready ? `<div class="gauge-track"><span class="gauge-fill" style="width:${Math.min(100, Math.round((st.kcal / tg.kcal) * 100))}%"></span></div>` : ''}
+    ${total ? `<div class="dm-split" role="img" aria-label="Répartition des macros">${parts.map(([k, , e]) => `<span class="dm-${k}" style="width:${(st[k] * e * 100) / total}%"></span>`).join('')}</div>
+    <div class="dm-cols">${parts.map(([k, l, e]) => `<p class="dm-col dm-${k}"><span>${l}</span><b>${calc.fmt0(st[k])}${tg.ready ? `<small> / ${calc.fmt0(tg[k])}</small>` : ''} g</b><small>${Math.round((st[k] * e * 100) / total)} %</small></p>`).join('')}</div>` : ''}
+    ${st.partial ? '<p class="fine">Certains repas n’ont que des calories : leurs macros manquent.</p>' : ''}
+  </div>`;
+}
+
 export function todayCard(today = calc.localDay()) {
   const s = calc.settings();
   const log = store.dayLog(today);
@@ -48,6 +64,7 @@ export function todayCard(today = calc.localDay()) {
   return `<section class="today is-compact ${pending.length ? 'is-pending' : 'is-clear'}" aria-label="Aujourd’hui">
     ${pending.length ? `<header class="today-head"><h2>Aujourd’hui</h2><span class="today-state">${pending.length === 1 ? 'Un rappel' : `${pending.length} rappels`} à cocher</span></header>` : ''}
     <div class="today-line">${pills.join('')}${actions}</div>
+    ${dayMacros(today)}
   </section>`;
 }
 
