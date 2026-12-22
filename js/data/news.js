@@ -1,6 +1,10 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.15.1', date: '2026-12-22', items: [
+    'Bilan : la tendance du poids n’apparaît qu’après 2 semaines de pesées. Sur quelques jours, elle annonçait des pertes impossibles.',
+    'Bilan : la moyenne de calories précise sur combien de jours notés elle est calculée.',
+  ] },
   { v: '1.15.0', date: '2026-12-22', items: [
     'La carte « Aujourd’hui » montre les calories du jour, les protéines, glucides et lipides face à ton objectif, et leur répartition.',
   ] },

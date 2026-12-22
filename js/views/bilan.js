@@ -80,7 +80,7 @@ export function renderBilan(view, ctx) {
     <section class="block">
       <h2 class="block-title">Calories et protéines</h2>
       ${filled.length ? `
-        ${tg.ready ? gauge(avgKcal, tg.kcal, 'Calories par jour, en moyenne') + gauge(avgP, tg.p, 'Protéines par jour (g), en moyenne', 'prot') : `<p class="block-sub">Moyenne : ${calc.fmt0(avgKcal)} kcal et ${calc.fmt0(avgP)} g de protéines par jour. <a href="#/profil">Renseigne ton profil</a> pour comparer à un objectif.</p>`}
+        ${tg.ready ? gauge(avgKcal, tg.kcal, `Calories par jour, en moyenne sur ${filled.length} jour${filled.length > 1 ? 's' : ''} noté${filled.length > 1 ? 's' : ''}`) + gauge(avgP, tg.p, 'Protéines par jour (g), en moyenne', 'prot') : `<p class="block-sub">Moyenne : ${calc.fmt0(avgKcal)} kcal et ${calc.fmt0(avgP)} g de protéines par jour. <a href="#/profil">Renseigne ton profil</a> pour comparer à un objectif.</p>`}
         <div class="chart-box" data-chart="kcal"></div>
         ${st.shakes || st.snacks ? `<p class="fine">Compris : ${[st.shakes ? `${st.shakes} prise${st.shakes > 1 ? 's' : ''} de rappels comptée${st.shakes > 1 ? 's' : ''} (whey…)` : '', st.snacks ? `${st.snacks} craquage${st.snacks > 1 ? 's' : ''} (${calc.fmt0(st.snackKcal)} kcal)` : ''].filter(Boolean).join(' et ')} sur la période.</p>` : ''}
         ${st.partial ? '<p class="fine">Les commandes et repas libres comptent pour leurs calories estimées, sans détail des protéines.</p>' : ''}`
@@ -91,7 +91,7 @@ export function renderBilan(view, ctx) {
       <div class="block-head"><h2 class="block-title">Poids</h2><button class="btn small primary" data-weigh>${icon('add')} ${todayW ? 'Modifier la pesée du jour' : 'Pesée du jour'}</button></div>
       ${last ? `<div class="figures compact">
         <div class="figure"><span class="fig-value">${esc(calc.fmt1(last.avg))}<small>kg</small></span><span class="fig-label">moyenne sur 7 jours</span></div>
-        <div class="figure"><span class="fig-value">${trend == null ? '–' : esc(calc.fmtSigned(trend, 2))}<small>kg</small></span><span class="fig-label">${trend == null ? 'par semaine (dès 4 pesées sur 4 semaines)' : 'par semaine, tendance sur 4 semaines'}</span></div>
+        <div class="figure"><span class="fig-value">${trend == null ? '–' : esc(calc.fmtSigned(trend, 2))}<small>kg</small></span><span class="fig-label">${trend == null ? 'par semaine (dès 4 pesées sur 2 semaines)' : 'par semaine, tendance sur 4 semaines'}</span></div>
       </div>
  ${(() => { const a = calc.paceAdvice(trend, last.avg); return a ? `<p class="pace pace-${a.kind}">${esc(a.text)}</p>` : ''; })()}
       ${recent.length > 1 ? '<div class="chart-box" data-chart="weight"></div><p class="chart-legend"><span class="lg-dot"></span> pesées <span class="lg-line"></span> moyenne sur 7 jours</p>' : ''}

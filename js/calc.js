@@ -139,11 +139,12 @@ export function weightSeries() {
 }
 
 // Tendance (kg par semaine) : régression linéaire sur les 28 derniers jours.
+// Il faut au moins 4 pesées étalées sur 14 jours : sur quelques jours, l'eau fait croire à des kilos par semaine.
 export function weightTrend(series, days = 28) {
   if (!series.length) return null;
   const end = series[series.length - 1].t;
   const pts = series.filter((p) => end - p.t <= days * DAY_MS);
-  if (pts.length < 4) return null;
+  if (pts.length < 4 || end - pts[0].t < 13.5 * DAY_MS) return null;
   const xs = pts.map((p) => (p.t - end) / (7 * DAY_MS));
   const ys = pts.map((p) => p.weight);
   const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
