@@ -1302,3 +1302,6 @@ body.is-dragging, body.is-dragging * { -webkit-user-select: none; user-select: n
 @media (hover: hover) and (pointer: fine), (min-width: 900px) {
   .rec-types, .rec-crit { flex-wrap: wrap; overflow: visible; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
 }
+
+.mqty { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 82px; font-size: 13.5px; font-weight: 700; }
+.mstep .mqty input { width: 58px; min-height: 36px; padding: 0 4px; text-align: right; font: inherit; font-size: 16px; }

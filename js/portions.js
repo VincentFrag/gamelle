@@ -79,6 +79,17 @@ export function measureOf(id, ctx = 'dessert') {
   return M('portion', 'portions', ing.unit === 'ml' ? 100 : 30, 0.5);
 }
 
+// Ce qui se pèse s'affiche et se saisit en g ou ml, y compris les produits comptés par paquet (pw = poids d'une portion).
+export function weighed(id) {
+  const ing = food.ingredient(id);
+  if (!ing) return null;
+  if (ing.unit === 'g' || ing.unit === 'ml') return { unit: ing.unit, factor: 1 };
+  return ing.unit === 'pc' && ing.custom && ing.pw ? { unit: 'g', factor: ing.pw } : null;
+}
+const inGrams = (w, qty) => `${food.fmtCount(Math.round(qty * w.factor))} ${w.unit}`;
+// Pas de « portion » quand on connaît le poids : on affiche directement le grammage
+const gramsOnly = (id, ctx) => (measureOf(id, ctx).one === 'portion' ? weighed(id) : null);
+
 export function defaultQty(id, ctx = 'dessert') {
   const m = measureOf(id, ctx);
   const first = { chocolat_noir: 2, chocolat_patissier: 2, creme: 2, philadelphia: 1, moutarde: 1, miso: 1, concentre: 1, pain_complet: 2, oeuf: 2 }[id];
@@ -89,12 +100,16 @@ export function defaultQty(id, ctx = 'dessert') {
 export function fmtMeasure(id, qty, ctx = 'dessert') {
   const m = measureOf(id, ctx);
   const n = qty / m.q;
+  const w = gramsOnly(id, ctx);
+  if (w) return inGrams(w, qty);
   if (!m.one) return food.fmtQty(food.ingredient(id), qty);
   return `${food.fmtCount(Math.round(n * 4) / 4)} ${n > 1 ? m.many : m.one}`;
 }
 
 export function step(id, qty, dir, ctx = 'dessert') {
   const m = measureOf(id, ctx);
+  const w = gramsOnly(id, ctx);
+  if (w) return Math.max(0, Math.min(5000, Math.round(qty * w.factor) + dir * 10)) / w.factor;
   const n = Math.round((qty / m.q) / m.step) * m.step + dir * m.step;
   return n <= 0 ? 0 : Math.min(n * m.q, 5000);
 }
@@ -107,6 +122,8 @@ export function itemLabel(id, qty, ctx = 'dessert') {
   const name = ing.custom ? ing.name : ing.name.charAt(0).toLowerCase() + ing.name.slice(1);
   const m = measureOf(id, ctx);
   const n = qty / m.q;
+  const w = gramsOnly(id, ctx);
+  if (w) return `${inGrams(w, qty)} ${name}`;
   if (!m.one) return Math.abs(qty - 1) < 0.01 && ing.unit === 'pc' ? name : `${food.fmtQty(ing, qty)} ${name}`;
   if (Math.abs(n - 1) < 0.01 && ['pot', 'bol', 'portion', 'dose'].includes(m.one)) return name;
   const de = /^[aeiouyéèêhœ]/i.test(name) ? 'd’' : 'de ';

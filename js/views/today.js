@@ -7,7 +7,7 @@ import * as plan from '../plan.js';
 import * as have from '../have.js';
 import * as habits from '../habits.js';
 import { esc, icon, openSheet, toast, formData, confirmSheet } from '../ui.js';
-import { priceTag, prepSheet, outsideSheet, macros, eyeball, eyeballClick, recentFree } from './common.js';
+import { priceTag, prepSheet, outsideSheet, macros, eyeball, eyeballClick, gramInput, recentFree } from './common.js';
 import { productSheet, pickIngredient } from './aliments.js';
 import * as portions from '../portions.js';
 
@@ -303,12 +303,16 @@ export async function craquageSheet(day = calc.localDay()) {
     onMount(el) {
       const draw = () => {
         el.querySelector('[data-eye-box]').innerHTML = eyeball({ suggest, ctx: 'dessert', chosen, extra });
-        const list = [...chosen];
+        total();
+      };
+      const total = () => {
+        const list = [...chosen].filter(([, q]) => q > 0);
         const st = food.sumOf(list);
         el.querySelector('[data-total]').innerHTML = list.length
           ? `<span class="compo-name">${esc(list.map(([id, q]) => portions.itemLabel(id, q)).join(', ').replace(/^./, (c) => c.toUpperCase()))}</span><span class="compo-figs">${macros(st)}</span>`
           : '<span class="fine">Rien de noté pour l’instant.</span>';
       };
+      el.addEventListener('input', (e) => { if (gramInput(e, chosen, 'dessert')) total(); });
       el.addEventListener('click', async (e) => {
         if (eyeballClick(e, chosen, 'dessert')) return draw();
         if (e.target.closest('[data-search-off]')) {
@@ -340,9 +344,10 @@ export async function craquageSheet(day = calc.localDay()) {
     return true;
   }
   if (res === 'save') {
-    plan.setSnacks(day, [...chosen]);
-    const st = food.sumOf([...chosen]);
-    if (chosen.size) toast(`Craquage noté : ${calc.fmt0(st.kcal)} kcal.`);
+    const list = [...chosen].filter(([, q]) => q > 0);
+    plan.setSnacks(day, list);
+    const st = food.sumOf(list);
+    if (list.length) toast(`Craquage noté : ${calc.fmt0(st.kcal)} kcal.`);
     return true;
   }
   return false;

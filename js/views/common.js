@@ -409,7 +409,7 @@ export function compoSheet({ day = null, slot = null, cur = null, sauce = null }
   const mineParts = new Map(cur?.sauceParts || []);
   let mine = Boolean(cur?.sauceParts?.length);
   const sauceExtra = `<button type="button" class="chip chip-add" data-sauce-other>${icon('add')} Autre</button>`;
-  const mineList = () => (mine && mineParts.size ? [...mineParts] : null);
+  const mineList = () => (mine && filled(mineParts).length ? filled(mineParts) : null);
   const sauceUi = {};
   const sauces = food.recipes().filter((r) => r.cat === 'sauce').sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   const cookedDefault = cur?.cooked ?? (slot ? plan.defaultCooked(slot, s) : 2);
@@ -482,6 +482,7 @@ export function compoSheet({ day = null, slot = null, cur = null, sauce = null }
         total();
       };
       el.addEventListener('input', (e) => {
+        if (gramInput(e, mineParts, 'sauce')) return total();
         const q = e.target.closest('[data-qty-id]');
         if (!q) return;
         const v = calc.parseNum(q.value);
@@ -633,6 +634,26 @@ function dessertRow(r, { on = false, attr = '' } = {}) {
 // Un état (Map id → quantité) affiché en pastilles de suggestion et en lignes avec − / +.
 // ctx : 'dessert' ou 'sauce' (pour les mesures : carré, pot, cuillère, pincée…).
 // favKey : famille des favoris (ce que tu as ajouté toi-même reste proposé, et peut être retiré).
+// Quantité saisissable au clavier, en g ou ml
+const qtyInput = (id, q, w) => `<label class="mqty"><input inputmode="decimal" data-gram="${esc(id)}" value="${esc(calc.numInput(Math.round(q * w.factor)))}" aria-label="Quantité de ${esc(food.ingredient(id).name)} en ${w.unit}">${w.unit}</label>`;
+function rowHint(id, q, ctx, meal) {
+  const st = food.sumOf([[id, q]]);
+  const m = ctx ? portions.measureOf(id, ctx) : null;
+  const house = m && m.one && m.one !== 'portion' && portions.weighed(id) && q > 0 ? ` · ${portions.fmtMeasure(id, q, ctx)}` : '';
+  return `${calc.fmt0(st.kcal)} kcal${meal ? `, ${calc.fmt1(st.p)} g de protéines` : st.p >= 1 ? `, ${calc.fmt0(st.p)} g prot.` : ''}${house}`;
+}
+// Saisie directe du grammage. Renvoie true si l'événement le concernait.
+export function gramInput(e, chosen, ctx, { meal = false } = {}) {
+  const i = e.target.closest('[data-gram]');
+  if (!i) return false;
+  const id = i.dataset.gram;
+  const v = calc.parseNum(i.value);
+  chosen.set(id, v > 0 ? Math.min(v, 5000) / portions.weighed(id).factor : 0);
+  i.closest('.mrow').querySelector('small').textContent = rowHint(id, chosen.get(id), ctx, meal);
+  return true;
+}
+const filled = (chosen) => [...chosen].filter(([, q]) => q > 0);
+
 export function eyeball({ suggest, ctx, chosen, extra = '', favKey = null, ui = {} }) {
   const mine = favKey ? favs.list(favKey) : [];
   const ids = [...new Set([...mine, ...suggest])].filter((id) => food.ingredient(id));
@@ -643,9 +664,9 @@ export function eyeball({ suggest, ctx, chosen, extra = '', favKey = null, ui = 
   const rows = [...chosen].map(([id, q]) => {
     const ing = food.ingredient(id);
     if (!ing) return '';
-    const st = food.sumOf([[id, q]]);
-    return `<div class="mrow"><span class="mrow-name">${esc(ing.name)}<small>${calc.fmt0(st.kcal)} kcal${st.p >= 1 ? `, ${calc.fmt0(st.p)} g prot.` : ''}</small></span>
-      <span class="mstep"><button type="button" class="icon-btn small" data-eye-step="${esc(id)}" data-dir="-1" aria-label="Moins de ${esc(ing.name)}">−</button><b>${esc(portions.fmtMeasure(id, q, ctx))}</b><button type="button" class="icon-btn small" data-eye-step="${esc(id)}" data-dir="1" aria-label="Plus de ${esc(ing.name)}">+</button></span></div>`;
+    const w = portions.weighed(id);
+    return `<div class="mrow"><span class="mrow-name">${esc(ing.name)}<small>${esc(rowHint(id, q, ctx))}</small></span>
+      <span class="mstep"><button type="button" class="icon-btn small" data-eye-step="${esc(id)}" data-dir="-1" aria-label="Moins de ${esc(ing.name)}">−</button>${w ? qtyInput(id, q, w) : `<b>${esc(portions.fmtMeasure(id, q, ctx))}</b>`}<button type="button" class="icon-btn small" data-eye-step="${esc(id)}" data-dir="1" aria-label="Plus de ${esc(ing.name)}">+</button></span></div>`;
   }).join('');
   return `<div class="chips tight">${chips}${ui.editing ? '' : extra}</div>${editLink}${rows ? `<div class="mrows">${rows}</div>` : ''}`;
 }
@@ -721,7 +742,7 @@ function cakeStats(lots, sel) {
 
 // Total affiché : aliments à l'œil + parts de gâteau
 function freeTotal(chosen, lots, sel) {
-  const list = [...chosen];
+  const list = filled(chosen);
   const st = food.sumOf(list);
   const ck = cakeStats(lots, sel);
   const names = [...(ck ? [ck.name] : []), ...list.map(([id, q]) => portions.itemLabel(id, q))];
@@ -761,10 +782,14 @@ export function dessertSheet(day, slot) {
       const draw = () => {
         el.querySelector('[data-cake-box]').innerHTML = cakeBlock(lots, sel);
         el.querySelector('[data-eye-box]').innerHTML = eyeball({ suggest, ctx: 'dessert', chosen, extra, favKey: 'dessert', ui });
+        total();
+      };
+      const total = () => {
         const t = freeTotal(chosen, lots, sel);
         el.querySelector('[data-total]').innerHTML = t.html;
         el.querySelector('[data-save-free]').disabled = t.empty;
       };
+      el.addEventListener('input', (e) => { if (gramInput(e, chosen, 'dessert')) total(); });
       el.addEventListener('click', async (e) => {
         if (cakeClick(e, sel, lots)) return draw();
         if (eyeballClick(e, chosen, 'dessert', { favKey: 'dessert', ui })) return draw();
@@ -783,7 +808,7 @@ export function dessertSheet(day, slot) {
           return draw();
         }
         if (e.target.closest('[data-save-free]')) {
-          plan.setDessert(day, slot, { parts: [...chosen], cake: sel.id, cakeN: sel.n || 1 });
+          plan.setDessert(day, slot, { parts: filled(chosen), cake: sel.id, cakeN: sel.n || 1 });
           return api.close(true);
         }
         if (e.target.closest('[data-suggest]')) {
@@ -979,10 +1004,14 @@ export async function freeMealSheet(day, slot) {
       const draw = () => {
         el.querySelector('[data-cake-box]').innerHTML = cakeBlock(lots, sel);
         el.querySelector('[data-eye-box]').innerHTML = eyeball({ suggest, ctx: 'dessert', chosen, extra, favKey: slot, ui });
+        total();
+      };
+      const total = () => {
         const t = freeTotal(chosen, lots, sel);
         el.querySelector('[data-total]').innerHTML = t.html;
         el.querySelector('[data-save-free]').disabled = t.empty;
       };
+      el.addEventListener('input', (e) => { if (gramInput(e, chosen, 'dessert')) total(); });
       el.addEventListener('click', async (e) => {
         if (cakeClick(e, sel, lots)) return draw();
         if (eyeballClick(e, chosen, 'dessert', { favKey: slot, ui })) return draw();
@@ -1002,7 +1031,7 @@ export async function freeMealSheet(day, slot) {
           }
           return draw();
         }
-        if (e.target.closest('[data-save-free]')) return api.close({ parts: [...chosen] });
+        if (e.target.closest('[data-save-free]')) return api.close({ parts: filled(chosen) });
         const rc = e.target.closest('[data-recipe]');
         if (rc) return api.close({ recipe: rc.dataset.recipe });
         if (e.target.closest('[data-more]')) api.close({ more: true });
@@ -1068,12 +1097,7 @@ export function emptyIcon(name) {
 }
 
 // Repas fait de produits du commerce : plusieurs produits, quantité réglable pour chacun.
-const buyStep = (id) => (food.ingredient(id)?.unit === 'pc' ? 1 : 50);
-function buyQtyLabel(id, q) {
-  const ing = food.ingredient(id);
-  if (ing?.unit === 'pc') return `${food.fmtCount(q)} ${q > 1 ? 'portions' : 'portion'}`;
-  return `${calc.fmt0(q)} ${ing?.unit === 'ml' ? 'ml' : 'g'}`;
-}
+const buyStep = (id) => { const w = portions.weighed(id); return w ? 50 / w.factor : 1; };
 export async function productMealSheet(day, slot, cur) {
   const chosen = new Map(cur?.buy || []);
   const add = async () => {
@@ -1094,17 +1118,19 @@ export async function productMealSheet(day, slot, cur) {
       </section>`,
     onMount(el, api) {
       const draw = () => {
-        const list = [...chosen];
-        el.querySelector('[data-rows]').innerHTML = list.map(([id, q]) => {
-          const ing = food.ingredient(id);
-          const st = food.sumOf([[id, q]]);
-          return `<div class="mrow is-on"><span class="mrow-name">${esc(ing?.name || id)}<small>${calc.fmt0(st.kcal)} kcal, ${calc.fmt1(st.p)} g de protéines</small></span>
-            <span class="mstep"><button type="button" class="icon-btn small" data-buy-step="${esc(id)}" data-dir="-1" aria-label="Moins">−</button><b>${esc(buyQtyLabel(id, q))}</b><button type="button" class="icon-btn small" data-buy-step="${esc(id)}" data-dir="1" aria-label="Plus">+</button></span></div>`;
+        el.querySelector('[data-rows]').innerHTML = [...chosen].map(([id, q]) => {
+          const w = portions.weighed(id);
+          return `<div class="mrow is-on"><span class="mrow-name">${esc(food.ingredient(id)?.name || id)}<small>${esc(rowHint(id, q, null, true))}</small></span>
+            <span class="mstep"><button type="button" class="icon-btn small" data-buy-step="${esc(id)}" data-dir="-1" aria-label="Moins">−</button>${w ? qtyInput(id, q, w) : `<b>${esc(food.fmtCount(q))}</b>`}<button type="button" class="icon-btn small" data-buy-step="${esc(id)}" data-dir="1" aria-label="Plus">+</button></span></div>`;
         }).join('') || '<p class="fine">Aucun produit pour l’instant.</p>';
-        const st = food.sumOf(list);
-        el.querySelector('[data-total]').innerHTML = list.length ? `<span class="compo-figs">${macros(st)}</span>` : '';
+        total();
+      };
+      const total = () => {
+        const list = filled(chosen);
+        el.querySelector('[data-total]').innerHTML = list.length ? `<span class="compo-figs">${macros(food.sumOf(list))}</span>` : '';
         el.querySelector('[data-buy-save]').disabled = !list.length;
       };
+      el.addEventListener('input', (e) => { if (gramInput(e, chosen, null, { meal: true })) total(); });
       el.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-buy-step]');
         if (b) {
@@ -1115,7 +1141,7 @@ export async function productMealSheet(day, slot, cur) {
         }
         if (e.target.closest('[data-buy-add]')) { await add(); return draw(); }
         if (e.target.closest('[data-buy-save]')) {
-          const list = [...chosen];
+          const list = filled(chosen);
           const st = food.sumOf(list);
           const r1 = (x) => Math.round(x * 10) / 10;
           const names = list.map(([id]) => food.ingredient(id)?.name).filter(Boolean);

@@ -1,6 +1,9 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.14.0', date: '2026-12-22', items: [
+    'Desserts, petit-déj, collations, craquages, sauces et produits du commerce : la quantité s’affiche en grammes (ou ml) et se tape directement. Plus de « portion » à deviner.',
+  ] },
   { v: '1.13.0', date: '2026-12-10', items: [
     'Nouveau bouton « Se déconnecter partout » dans Plus > Compte : en cas de téléphone perdu ou prêté, il ferme ta session sur tous tes appareils, dans Gamelle comme dans Fonte.',
     'Nouveau mot de passe : 10 caractères minimum, comme dans Fonte.',
