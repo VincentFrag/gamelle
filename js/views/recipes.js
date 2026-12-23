@@ -155,6 +155,7 @@ export function renderRecipe(view, ctx, id) {
               <button class="icon-btn" data-portions="1" aria-label="Une portion de plus">${icon('add')}</button>
             </div>
           </div>
+          ${!r.base && !r.ing.length && r.steps.length ? `<p class="block-sub">Aucun ingrédient, donc pas de calories ni de prix.</p><button class="btn primary block" data-repair>${icon('add')} Retrouver les ingrédients dans les étapes</button>` : ''}
           <ul class="ing-list">${r.ing.map(([iid, q]) => {
             const l = food.ingLine(iid, q * factor);
             return `<li><span class="ing-qty">${esc(l.qty)}</span><span class="ing-name">${esc(l.name)}${l.ing?.staple ? ' <small>placard</small>' : ''}</span></li>`;
@@ -197,6 +198,15 @@ export function renderRecipe(view, ctx, id) {
     if (tm) {
       ctx.timers.start(Number(tm.dataset.timer), tm.dataset.label);
       return;
+    }
+    if (e.target.closest('[data-repair]')) {
+      const x = parseRecipe(tidy(`Préparation\n${r.steps.map((st) => st.t).join('\n')}`), food.ingredients());
+      if (!x.ing.length) return toast('Je n’ai trouvé aucun ingrédient dans les étapes. Ajoute-les avec « Modifier ».', { kind: 'error' });
+      const { id: rid, base: _b, mc: _m, ...data } = r;
+      Object.assign(r, { ing: x.ing, steps: x.steps });
+      store.put('recipe', rid, { ...data, ing: x.ing, steps: x.steps });
+      toast(`${x.ing.length} ingrédients retrouvés. Vérifie les quantités avec « Modifier » (menu en haut).`, { duration: 7000 });
+      return draw();
     }
     if (e.target.closest('[data-plan]')) return addToPlan(r, ctx);
     if (e.target.closest('[data-menu]')) {
@@ -281,6 +291,7 @@ function importSheet() {
 export { pickIngredient, editIngredient } from './aliments.js';
 import { pickIngredient } from './aliments.js';
 import { parseRecipe } from '../recipe-import.js';
+import { tidy } from '../ocr.js';
 
 export function renderRecipeEdit(view, ctx, id) {
   const existing = id ? food.recipe(id) : null;

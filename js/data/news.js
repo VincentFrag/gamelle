@@ -1,6 +1,9 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.17.2', date: '2026-12-23', items: [
+    'Une recette enregistrée sans ingrédients peut être réparée en un bouton : « Retrouver les ingrédients dans les étapes ».',
+  ] },
   { v: '1.17.1', date: '2026-12-23', items: [
     'Import de recette : si la liste d’ingrédients manque, ils sont relevés dans les étapes. Moins de symboles parasites.',
   ] },
