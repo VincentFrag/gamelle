@@ -1,6 +1,9 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.18.1', date: '2026-12-23', items: [
+    'Correction : « Compte et synchronisation » affichait une erreur au lieu de l’écran.',
+  ] },
   { v: '1.18.0', date: '2026-12-23', items: [
     'Assiette composée : tu peux ajouter une recette à côté, par exemple ta ratatouille avec des pâtes et un œuf. Choix « Avec une de tes recettes ».',
   ] },
