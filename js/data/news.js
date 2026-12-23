@@ -1,6 +1,9 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.18.0', date: '2026-12-23', items: [
+    'Assiette composée : tu peux ajouter une recette à côté, par exemple ta ratatouille avec des pâtes et un œuf. Choix « Avec une de tes recettes ».',
+  ] },
   { v: '1.17.3', date: '2026-12-23', items: [
     'Import de recette : les étapes sont mieux nettoyées (symboles du Thermomix mal lus, phrases coupées en deux).',
   ] },
