@@ -350,11 +350,12 @@ export function renderPrices(view, ctx) {
 // ---------- Compte ----------
 export function renderAccount(view, ctx) {
   let email = '';
+  // avant onStatus : il rappelle tout de suite, et l'écran a besoin de ce format
+  const dt = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
   const unsub = sync.onStatus(() => {
     if (view.isConnected && !view.querySelector('input:focus')) draw();
   });
   ctx.onCleanup(unsub);
-  const dt = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
 
   function draw() {
     const st = sync.state;
