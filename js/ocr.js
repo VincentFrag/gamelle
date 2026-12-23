@@ -48,7 +48,7 @@ export function tidy(text) {
       .replace(/^[ÀA] (?=[a-zœéè]+s\b)/, '4 '); // « • 4 courgettes » lu « À courgettes »
     if (!l || !/[a-zà-ÿ0-9]/i.test(l)) continue;
     const prev = out[out.length - 1];
-    if (prev && prev.length > 45 && !/[.!?:]$/.test(prev) && /^[a-zà-ÿ(]/.test(l)) out[out.length - 1] = `${prev} ${l}`;
+    if (prev && prev.length > 45 && !/[.!?:]$/.test(prev) && (/^([a-zà-ÿ(]|\d+ ?(min|sec))/.test(l) || /,$/.test(prev))) out[out.length - 1] = `${prev} ${l}`;
     else out.push(l);
   }
   return out.join('\n');

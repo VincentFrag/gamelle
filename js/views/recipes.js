@@ -361,7 +361,9 @@ export function renderRecipeEdit(view, ctx, id) {
       Object.assign(r, { name: x.name || r.name, serves: x.serves || r.serves, time: x.time || r.time, ing: x.ing, steps: x.steps });
       missed = x.missed;
       draw();
-      toast(`${x.ing.length} ingrédient${x.ing.length > 1 ? 's' : ''} et ${x.steps.length} étape${x.steps.length > 1 ? 's' : ''} importés. Vérifie les quantités puis enregistre.`, { duration: 6000 });
+      const count = `${x.ing.length} ingrédient${x.ing.length > 1 ? 's' : ''} et ${x.steps.length} étape${x.steps.length > 1 ? 's' : ''} importés.`;
+      if (!x.ing.length) toast('Aucun ingrédient trouvé. Importe aussi une capture de la liste des ingrédients, ou ajoute-les à la main.', { kind: 'error', duration: 9000 });
+      else toast(`${count} ${x.fromSteps ? 'La liste manquait : j’ai relevé les ingrédients dans les étapes. ' : ''}Vérifie les quantités puis enregistre.`, { duration: 8000 });
       return;
     }
     const miss = e.target.closest('[data-miss]');

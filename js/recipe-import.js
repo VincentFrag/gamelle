@@ -10,7 +10,7 @@ const ALIASES = {
   'blanc de poulet': 'poulet', poulet: 'poulet', 'cuisse de poulet': 'poulet_cuisse', 'viande hachee': 'boeuf5', 'boeuf hache': 'boeuf5', 'steak hache': 'boeuf15', 'escalope de dinde': 'dinde',
   'gruyere': 'emmental', 'fromage rape': 'emmental', mozzarella: 'mozza', 'fromage de chevre': 'chevre',
   'champignon': 'champignons', epinard: 'epinards', 'haricot vert': 'haricots_verts', 'petit pois': 'petits_pois', 'haricot rouge': 'haricots_rouges', 'haricot blanc': 'haricots_blancs', 'pois chiche': 'pois_chiches', 'lentille corail': 'lentilles_corail', lentille: 'lentilles_vertes',
-  'bouillon': 'bouillon', 'cube de bouillon': 'bouillon', 'fecule': 'maizena', maizena: 'maizena', 'vinaigre balsamique': 'vinaigre', 'soja': 'sauce_soja', 'sauce soja': 'sauce_soja',
+  'bouillon': 'bouillon', 'cube de bouillon': 'bouillon', 'fond de legume': 'bouillon', 'fond de volaille': 'bouillon', 'fecule': 'maizena', maizena: 'maizena', 'vinaigre balsamique': 'vinaigre', 'soja': 'sauce_soja', 'sauce soja': 'sauce_soja',
   'spaghetti': 'pates', 'tagliatelle': 'pates', 'penne': 'pates', 'pate feuilletee': null, 'pate brisee': null, 'pate a pizza': 'pate_pizza', 'sucre glace': 'sucre', 'sucre vanille': 'sucre', 'gousse d ail': 'ail', 'piment': null, 'eau': null, 'sel': null, 'poivre': null,
 };
 // Poids moyen d'une pièce, pour « 2 pommes de terre » quand l'aliment se compte en grammes
@@ -88,6 +88,26 @@ const JUNK = /^([-+*]|\d+([.,]\d+)?\s*\/\s*5.*|\d+ (avis|commentaires?|notes?)|(
 const QTY_ONLY = /^(\d+([.,]\d+)?|\d+\s*\/\s*\d+|[½¼¾⅓⅔])\s*(kg|g|gr|ml|cl|l|litres?|grammes?|(cuill?[eè]res?|c\.?) ?(à|a) ?(soupe|caf[eé]|[sc]\.?)|c[àa]s|c[àa]c|pinc[eé]es?|gousses?|brins?|bo[iî]tes?|sachets?|tranches?|bouquets?|branches?|feuilles?)?\.?$/i;
 const STEP_HEAD = /^(la )?(pr[eé]paration( de la recette)?|[eé]tapes?|instructions?|r[eé]alisation|recette)\s*:?$/i;
 
+// Quand la liste d'ingrédients manque, on relève les quantités écrites dans les étapes
+// (« ajouter 300 grammes de tomates, 1 cuillère à soupe d'huile… »). Seuls les aliments reconnus sont gardés.
+const IN_STEP = /(\d+(?:[.,]\d+)?|½|\bune?\b)\s*((?:kg|g|grammes?|ml|cl|cuill?[eè]res? à (?:soupe|café)|c\. à [sc]\.|pincées?|gousses?|cubes?|bo[iî]tes?|sachets?|tranches?|briques?|pots?|brins?|branches?|feuilles?)(?![a-zà-ÿ]))?\s*(?:de |d['’]\s*)?([a-zà-ÿœ][a-zà-ÿœ'’ -]{2,40})/gi;
+export function ingredientsFromSteps(steps, foods) {
+  const out = [];
+  for (const st of steps) {
+    for (const m of st.t.matchAll(IN_STEP)) {
+      // le nom s'arrête à « coupés », « dans », « et »…
+      const name = m[3].split(/\s+(?:coup\S*|dans|en|et|puis|à ajuster|pendant|sur|avec|[eé]minc\S*|hach\S*|r[aâ]p\S*)(?![a-zà-ÿ])/i)[0];
+      if (/^(min|sec|heure|degr|vitesse|minute|seconde|fois|peu)/i.test(name)) continue;
+      const x = parseLine(`${/^une?$/i.test(m[1]) ? 1 : m[1]} ${m[2] || ''} ${name}`.replace(/\s+/g, ' '), foods);
+      if (!x) continue;
+      const same = out.find((i) => i[0] === x[0]);
+      if (same) same[1] = Math.round((same[1] + x[1]) * 100) / 100;
+      else out.push(x);
+    }
+  }
+  return out;
+}
+
 export function parseRecipe(text, foods) {
   const out = { name: '', serves: null, time: null, ing: [], steps: [], missed: [] };
   const lines = String(text).slice(0, 8000).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -125,7 +145,11 @@ export function parseRecipe(text, foods) {
     if (JUNK.test(l)) continue;
     const isStep = part === 'steps' || (part !== 'ing' && part !== 'skip' && (/^\d+[.)]\s/.test(l) || (l.length > 60 && /\s.*\s.*\s/.test(l))));
     if (isStep) {
-      const t = l.replace(/^([eé]tape \d+\s*:?|\d+[.)])\s*/i, '');
+      // numéros d'étape en pastille mal lus (« ci », « = », « CS », « @ », « 2 »)
+      let t = l.replace(/^([eé]tape \d+\s*:?|\d+[.)])\s*/i, '')
+        .replace(/^(?:[=@©®<>|]+|ci|CS|CD|\d{1,2}(?=\s+[A-ZÀÉ]))\s+/, '')
+        .replace(/\b(sec|min)\s*[il|]\s*vitesse/g, '$1/vitesse').replace(/\bGivitesse/g, 'vitesse');
+      t = t.charAt(0).toUpperCase() + t.slice(1);
       if (!t) continue;
       const m = t.match(/(\d+)\s*min/i);
       out.steps.push(m ? { t: t.slice(0, 600), s: Number(m[1]) * 60 } : { t: t.slice(0, 600) });
@@ -133,6 +157,10 @@ export function parseRecipe(text, foods) {
     else if (part === 'ing') add(l);
     else if (!out.name && !readQty(l).qty) out.name = l.slice(0, 80);
     else if (readQty(l).qty != null) add(l);
+  }
+  if (!out.ing.length) {
+    out.ing = ingredientsFromSteps(out.steps, foods);
+    out.fromSteps = out.ing.length > 0;
   }
   out.ing = out.ing.slice(0, 40);
   out.steps = out.steps.slice(0, 40);
