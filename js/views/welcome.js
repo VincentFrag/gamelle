@@ -61,7 +61,7 @@ export function renderWelcome(view, ctx) {
         <button class="btn primary block" data-fill>${icon('shuffle')} Proposer ma semaine</button>
         <button class="btn block" data-empty>Commencer avec une semaine vide</button>
         <div class="list wel-links">
-          <a class="list-row" href="#/aide"><span class="tuto-thumb">${icon('play')}</span><span class="list-main">Voir les tutoriels<small>7 vidéos de moins d’une minute.</small></span>${icon('chevron', 'row-chevron')}</a>
+          <a class="list-row" href="#/aide"><span class="tuto-thumb">${icon('play')}</span><span class="list-main">Voir les tutoriels<small>10 vidéos de moins d’une minute.</small></span>${icon('chevron', 'row-chevron')}</a>
           <a class="list-row" href="#/installer"><span class="tuto-thumb is-install">${icon('down')}</span><span class="list-main">Installer sur ton téléphone<small>Une icône sur l’écran d’accueil.</small></span>${icon('chevron', 'row-chevron')}</a>
         </div>`;
     }

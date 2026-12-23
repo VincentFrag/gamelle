@@ -596,6 +596,9 @@ const TUTOS = [
   ['5-premiers-pas', 'Premiers pas', 'Le premier lancement : ton profil, ton objectif, ta semaine.'],
   ['6-rappels-du-jour', 'Tes rappels du jour', 'Vitamines, compléments : ajouter, modifier, cocher.'],
   ['7-semaine-et-recettes', 'Ta semaine et les recettes', 'Un jour ou toute la semaine, le menu d’un repas, les plats végé.'],
+  ['8-produits-du-commerce', 'Produits du commerce', 'Plats préparés, sandwichs : plusieurs produits dans un repas.'],
+  ['9-importer-une-recette', 'Importer une recette', 'À partir d’une capture d’écran.'],
+  ['10-assiette-avec-recette', 'Une recette dans ton assiette', 'Ta recette avec des pâtes, un œuf…'],
 ];
 
 // Aide : une section repliable par thème, des phrases courtes. Le HTML ne contient que <b>.

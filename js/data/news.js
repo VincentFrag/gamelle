@@ -1,6 +1,9 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.19.0', date: '2026-12-23', items: [
+    'Trois nouveaux tutoriels : produits du commerce, importer une recette, une recette dans ton assiette. Les anciennes vidéos sont refaites avec l’appli d’aujourd’hui.',
+  ] },
   { v: '1.18.1', date: '2026-12-23', items: [
     'Correction : « Compte et synchronisation » affichait une erreur au lieu de l’écran.',
   ] },
