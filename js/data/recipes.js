@@ -1122,4 +1122,111 @@ export const RECIPES = [
       { t: 'Verse la crème, laisse épaissir, ajoute le parmesan. Sers avec la salade.', s: 120 },
     ],
   },
+  {
+    id: 's-ratatouille', name: 'Ratatouille', cat: 'diner', style: 'leger',
+    time: 50, serves: 2, equip: ['plaques'], freeze: true, gamelle: true, tags: ['vege', 'accompagnement'],
+    ing: [['aubergine', 1], ['courgette', 2], ['poivron', 1], ['oignon', 1], ['ail', 2], ['tomates_concassees', 400], ['huile_olive', 20], ['herbes', 2]],
+    steps: [
+      { t: 'Coupe l’aubergine, les courgettes, le poivron et l’oignon en dés.' },
+      { t: 'Fais revenir l’oignon et le poivron dans la moitié de l’huile.', s: 300 },
+      { t: 'Ajoute l’aubergine et le reste d’huile, puis les courgettes.', s: 600 },
+      { t: 'Ajoute les tomates, l’ail haché et les herbes. Couvre et laisse mijoter à feu doux, sale et poivre.', s: 1500 },
+      { t: 'Sers seule, ou avec un œuf, du riz ou du poulet.' },
+    ],
+  },
+  {
+    id: 's-soupe-legumes', name: 'Soupe de légumes', cat: 'diner', style: 'leger',
+    time: 40, serves: 2, equip: ['plaques'], freeze: true, gamelle: true, tags: ['vege'],
+    ing: [['poireau', 1], ['carotte', 3], ['pdt', 300], ['oignon', 1], ['bouillon', 1], ['pain_complet', 100], ['emmental', 40]],
+    steps: [
+      { t: 'Épluche et coupe les légumes en morceaux.' },
+      { t: 'Mets-les dans une casserole avec le cube et 900 ml d’eau. Porte à ébullition puis laisse cuire.', s: 1500 },
+      { t: 'Mixe et goûte. Sers avec le pain et l’emmental.' },
+    ],
+  },
+  {
+    id: 's-soupe-tomate', name: 'Soupe de tomates et tartines au fromage', cat: 'diner', style: 'leger',
+    time: 25, serves: 2, equip: ['plaques'], freeze: true, gamelle: true, tags: ['vege', 'rapide'],
+    ing: [['tomates_concassees', 400], ['oignon', 1], ['ail', 1], ['carotte', 1], ['huile_olive', 10], ['bouillon', 1], ['pain_complet', 140], ['mozza', 125]],
+    steps: [
+      { t: 'Fais revenir l’oignon, l’ail et la carotte en petits morceaux dans l’huile.', s: 300 },
+      { t: 'Ajoute les tomates, le cube et 300 ml d’eau. Laisse cuire.', s: 900 },
+      { t: 'Mixe. Sers avec des tartines à la mozzarella.' },
+    ],
+  },
+  {
+    id: 's-omelette-courgettes', name: 'Omelette courgettes et feta', cat: 'diner', style: 'leger',
+    time: 20, serves: 2, equip: ['plaques'], freeze: false, gamelle: true, tags: ['vege', 'rapide'],
+    ing: [['oeuf', 6], ['courgette', 2], ['feta', 60], ['huile_olive', 10], ['pain_complet', 100]],
+    steps: [
+      { t: 'Coupe les courgettes en fines rondelles et fais-les dorer dans l’huile.', s: 480 },
+      { t: 'Bats les œufs avec sel et poivre, verse sur les courgettes, émiette la feta.' },
+      { t: 'Laisse prendre à feu doux, à couvert. Sers avec le pain.', s: 300 },
+    ],
+  },
+  {
+    id: 's-gratin-courgettes', name: 'Gratin de courgettes', cat: 'diner', style: 'leger',
+    time: 45, serves: 2, equip: ['plaques', 'four'], freeze: false, gamelle: true, tags: [],
+    ing: [['courgette', 3], ['oeuf', 3], ['lait', 200], ['emmental', 60], ['jambon', 120]],
+    steps: [
+      { t: 'Préchauffe le four à 200 °C. Coupe les courgettes en rondelles.' },
+      { t: 'Fais-les cuire à la poêle pour retirer leur eau.', s: 600 },
+      { t: 'Bats les œufs avec le lait, sale et poivre. Mets courgettes et jambon en morceaux dans un plat, verse dessus, ajoute l’emmental.' },
+      { t: 'Enfourne.', s: 1500 },
+    ],
+  },
+  {
+    id: 's-steak-puree', name: 'Steak haché et purée maison', cat: 'diner', style: 'equilibre',
+    time: 35, serves: 2, equip: ['plaques'], freeze: false, gamelle: true, tags: ['boeuf'],
+    ing: [['boeuf5', 250], ['pdt', 600], ['lait', 150], ['beurre', 10], ['haricots_verts', 300]],
+    steps: [
+      { t: 'Fais cuire les pommes de terre épluchées en morceaux dans l’eau salée.', s: 1200 },
+      { t: 'Fais cuire les haricots verts dans l’eau bouillante salée.', s: 600 },
+      { t: 'Écrase les pommes de terre avec le lait chaud et le beurre.' },
+      { t: 'Cuis les steaks à la poêle bien chaude.', s: 360 },
+    ],
+  },
+  {
+    id: 's-dinde-champignons', name: 'Escalope à la crème et champignons, riz', cat: 'diner', style: 'equilibre',
+    time: 30, serves: 2, equip: ['plaques'], freeze: false, gamelle: true, tags: ['volaille'],
+    ing: [['dinde', 280], ['champignons', 250], ['creme', 120], ['oignon', 1], ['huile', 10], ['riz', 140]],
+    steps: [
+      { t: 'Fais cuire le riz dans une grande casserole d’eau bouillante salée, puis égoutte.', s: 660 },
+      { t: 'Saisis la dinde dans l’huile, réserve-la.', s: 360 },
+      { t: 'Fais revenir l’oignon et les champignons émincés.', s: 360 },
+      { t: 'Ajoute la crème et la dinde, laisse mijoter.', s: 300 },
+    ],
+  },
+  {
+    id: 's-pates-tomate', name: 'Pâtes à la sauce tomate maison', cat: 'diner', style: 'equilibre',
+    time: 20, serves: 2, equip: ['plaques'], freeze: false, gamelle: true, tags: ['vege', 'rapide'],
+    ing: [['pates', 200], ['coulis', 400], ['oignon', 1], ['ail', 1], ['huile_olive', 10], ['herbes', 2], ['parmesan', 40]],
+    steps: [
+      { t: 'Fais revenir l’oignon et l’ail hachés dans l’huile.', s: 240 },
+      { t: 'Ajoute le coulis et les herbes, laisse réduire.', s: 600 },
+      { t: 'Fais cuire les pâtes selon le paquet, puis égoutte.', s: 600 },
+      { t: 'Mélange et parsème de parmesan.' },
+    ],
+  },
+  {
+    id: 's-croque', name: 'Croque-monsieur et salade', cat: 'diner', style: 'plaisir',
+    time: 20, serves: 2, equip: ['four'], freeze: false, gamelle: true, tags: ['rapide'],
+    ing: [['pain_mie', 200], ['jambon', 160], ['emmental', 80], ['creme', 40], ['salade', 100]],
+    steps: [
+      { t: 'Préchauffe le four à 200 °C.' },
+      { t: 'Monte les croques : pain, crème, jambon, emmental, pain, et un peu d’emmental dessus.' },
+      { t: 'Enfourne. Sers avec la salade.', s: 720 },
+    ],
+  },
+  {
+    id: 's-taboule', name: 'Taboulé au poulet', cat: 'diner', style: 'leger',
+    time: 30, serves: 2, equip: ['plaques'], freeze: false, gamelle: true, tags: ['volaille'],
+    ing: [['semoule', 140], ['poulet', 260], ['tomate', 2], ['concombre', 0.5], ['citron', 1], ['persil', 1], ['huile_olive', 15]],
+    steps: [
+      { t: 'Mets la semoule dans un saladier avec un filet d’huile, puis verse dessus 140 ml d’eau bouillante salée. Couvre 5 minutes et égrène à la fourchette.', s: 300 },
+      { t: 'Saisis le poulet en dés à la poêle avec un peu d’huile.', s: 420 },
+      { t: 'Coupe les tomates et le concombre, mélange le tout avec le citron, le persil et le reste d’huile.' },
+      { t: 'Laisse au frais avant de servir.' },
+    ],
+  },
 ];

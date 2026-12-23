@@ -664,7 +664,7 @@ export function generate(start, mode = 'fill') {
   const maisonQuota = hadMaison && Math.random() < 0.5 ? Math.max(0, s.plaisir - 1) : s.plaisir;
   let maisons = [...next.values()].filter((m) => m.kind === 'recette' && food.isMaison(food.recipe(m.recipe))).length;
 
-  const dinners = food.recipes().filter((r) => r.cat === 'diner' && food.usable(r, s));
+  const dinners = food.recipes().filter((r) => r.cat === 'diner' && !(r.tags || []).includes('accompagnement') && food.usable(r, s));
   const used = new Set([...next.values()].map((m) => m.recipe).filter(Boolean));
   const chosen = [...next.values()].map((m) => food.recipe(m.recipe)).filter(Boolean);
 

@@ -1,7 +1,7 @@
 // Service worker : met l'app en cache pour qu'elle s'ouvre sans réseau.
 // À CHAQUE MODIFICATION DES FICHIERS, augmente ce numéro de version
 // pour que les appareils récupèrent la nouvelle version.
-const VERSION = 'gamelle-v1.15.1';
+const VERSION = 'gamelle-v1.16.0';
 
 const ASSETS = [
   './',
@@ -12,6 +12,7 @@ const ASSETS = [
   './vendor/supabase.js',
   './js/app.js',
   './js/store.js',
+  './js/recipe-import.js',
   './js/sync.js',
   './js/clean.js',
   './js/drag.js',

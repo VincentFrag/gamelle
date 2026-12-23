@@ -1,6 +1,10 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.16.0', date: '2026-12-23', items: [
+    'Nouvelle recette : « Coller ou scanner une recette » remplit le nom, les ingrédients et les étapes à partir d’un texte copié.',
+    '10 recettes simples en plus : ratatouille, soupe de légumes, soupe de tomates, omelette courgettes-feta, gratin de courgettes, steak-purée, escalope aux champignons, pâtes sauce tomate, croque-monsieur, taboulé au poulet.',
+  ] },
   { v: '1.15.1', date: '2026-12-22', items: [
     'Bilan : la tendance du poids n’apparaît qu’après 2 semaines de pesées. Sur quelques jours, elle annonçait des pertes impossibles.',
     'Bilan : la moyenne de calories précise sur combien de jours notés elle est calculée.',

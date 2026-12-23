@@ -229,9 +229,26 @@ function parseSteps(text) {
   });
 }
 
+function pasteSheet() {
+  return openSheet({
+    title: 'Coller une recette',
+    wide: true,
+    body: `<p class="field-help">Copie la recette depuis un site, une appli ou un message (titre, ingrédients, préparation), puis colle-la ici.</p>
+      <p class="field-help"><b>Depuis un livre ou une photo :</b> sur iPhone, reste appuyé dans la case et choisis « Scanner du texte », ou sélectionne le texte directement sur la photo et copie-le.</p>
+      <textarea class="paste-box" rows="10" data-paste-text aria-label="Texte de la recette" placeholder="Ratatouille&#10;Pour 4 personnes&#10;Ingrédients&#10;2 courgettes&#10;…"></textarea>
+      <button type="button" class="btn primary block" data-paste-ok>Lire la recette</button>`,
+    onMount(el, api) {
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('[data-paste-ok]')) api.close(el.querySelector('[data-paste-text]').value.trim() || null);
+      });
+    },
+  });
+}
+
 // Choix et création d'aliments : voir aliments.js (ajout depuis Open Food Facts).
 export { pickIngredient, editIngredient } from './aliments.js';
 import { pickIngredient } from './aliments.js';
+import { parseRecipe } from '../recipe-import.js';
 
 export function renderRecipeEdit(view, ctx, id) {
   const existing = id ? food.recipe(id) : null;
@@ -241,10 +258,12 @@ export function renderRecipeEdit(view, ctx, id) {
   }
   const r = existing ? JSON.parse(JSON.stringify(existing)) : { name: '', cat: 'diner', style: 'equilibre', time: 30, serves: 2, equip: ['plaques'], ing: [], steps: [], gamelle: true };
   const rid = id || store.uuid();
+  let missed = []; // lignes d'une recette collée qui n'ont pas trouvé d'aliment
 
   const draw = () => {
     view.innerHTML = `
       ${ctx.pageHead(existing ? 'Modifier la recette' : 'Nouvelle recette', { back: existing ? `/recettes/${rid}` : '/recettes' })}
+      ${existing ? '' : `<button type="button" class="btn block" data-paste>${icon('add')} Coller ou scanner une recette</button>`}
       <form class="form edit-form" data-form>
         <label class="field big"><span>Nom</span><input name="name" maxlength="80" value="${esc(r.name)}" required placeholder="Ex. : gratin de courgettes"></label>
         <div class="field-row">
@@ -269,6 +288,7 @@ export function renderRecipeEdit(view, ctx, id) {
             <label class="ing-row-qty"><span class="sr-only">Quantité</span><input inputmode="decimal" data-qty="${i}" value="${esc(calc.numInput(q))}"><span>${ing?.unit === 'pc' ? 'pièce(s)' : ing?.unit || ''}</span></label>
             <button type="button" class="icon-btn" data-del-ing="${i}" aria-label="Retirer ${esc(ing?.name || '')}">${icon('trash')}</button></div>`;
         }).join('')}</div>
+        ${missed.length ? `<div class="ing-missed"><p><b>Pas reconnu, à compléter :</b></p>${missed.map((m, i) => `<div class="ing-missed-row"><span>${esc(m)}</span><button type="button" class="btn small" data-miss="${i}">Choisir</button><button type="button" class="icon-btn small" data-miss-del="${i}" aria-label="Ignorer">${icon('close')}</button></div>`).join('')}</div>` : ''}
         <button type="button" class="btn ghost" data-add-ing>${icon('add')} Ajouter un ingrédient</button>
 
         <label class="field"><span>Étapes, une par ligne</span><textarea name="steps" rows="8" placeholder="Fais revenir l’oignon 5 min.">${esc(r.steps.map((st) => st.t).join('\n'))}</textarea></label>
@@ -297,6 +317,40 @@ export function renderRecipeEdit(view, ctx, id) {
   };
 
   view.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-paste]')) {
+      const text = await pasteSheet();
+      if (!text) return;
+      readForm();
+      const x = parseRecipe(text, food.ingredients());
+      if (!x.ing.length && !x.steps.length && !x.missed.length) {
+        toast('Je n’ai rien reconnu dans ce texte.', { kind: 'error' });
+        return;
+      }
+      Object.assign(r, { name: x.name || r.name, serves: x.serves || r.serves, time: x.time || r.time, ing: x.ing, steps: x.steps });
+      missed = x.missed;
+      draw();
+      toast(`${x.ing.length} ingrédient${x.ing.length > 1 ? 's' : ''} et ${x.steps.length} étape${x.steps.length > 1 ? 's' : ''} importés. Vérifie les quantités puis enregistre.`, { duration: 6000 });
+      return;
+    }
+    const miss = e.target.closest('[data-miss]');
+    if (miss) {
+      readForm();
+      const i = Number(miss.dataset.miss);
+      const iid = await pickIngredient({ title: missed[i].slice(0, 60) });
+      if (iid) {
+        r.ing.push([iid, food.ingredient(iid)?.unit === 'pc' ? 1 : 100]);
+        missed.splice(i, 1);
+      }
+      draw();
+      return;
+    }
+    const mdel = e.target.closest('[data-miss-del]');
+    if (mdel) {
+      readForm();
+      missed.splice(Number(mdel.dataset.missDel), 1);
+      draw();
+      return;
+    }
     if (e.target.closest('[data-add-ing]')) {
       readForm();
       const iid = await pickIngredient();

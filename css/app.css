@@ -1323,3 +1323,11 @@ body.is-dragging, body.is-dragging * { -webkit-user-select: none; user-select: n
 .dm-col.dm-f { border-color: var(--c-f); }
 .dm-col b { color: var(--ink); font-size: 15px; white-space: nowrap; }
 .dm-col b small { font-weight: 500; color: var(--ink-2); }
+
+/* Recette collée */
+.paste-box, .edit-form textarea { width: 100%; }
+.paste-box { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 10px; font: inherit; font-size: 16px; margin-bottom: 10px; color: var(--ink); }
+.ing-missed { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+.ing-missed p { margin: 0 0 6px; }
+.ing-missed-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.ing-missed-row span { flex: 1; min-width: 0; font-size: 14px; }
