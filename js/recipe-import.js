@@ -91,6 +91,22 @@ const STEP_HEAD = /^(la )?(pr[eé]paration( de la recette)?|[eé]tapes?|instruct
 // Quand la liste d'ingrédients manque, on relève les quantités écrites dans les étapes
 // (« ajouter 300 grammes de tomates, 1 cuillère à soupe d'huile… »). Seuls les aliments reconnus sont gardés.
 const IN_STEP = /(\d+(?:[.,]\d+)?|½|\bune?\b)\s*((?:kg|g|grammes?|ml|cl|cuill?[eè]res? à (?:soupe|café)|c\. à [sc]\.|pincées?|gousses?|cubes?|bo[iî]tes?|sachets?|tranches?|briques?|pots?|brins?|branches?|feuilles?)(?![a-zà-ÿ]))?\s*(?:de |d['’]\s*)?([a-zà-ÿœ][a-zà-ÿœ'’ -]{2,40})/gi;
+const VERBS = 'Mettre|Ajouter|Cuire|Servir|Mélanger|Verser|Couper|Éplucher|Laver|Préchauffer|Faire|Mixer|Racler|Réserver|Transvaser|Laisser|Rincer|Égoutter|Saler|Poivrer|Enfourner|Disposer|Étaler|Incorporer|Placer|Insérer|Peler|Hacher|Émincer|Porter|Chauffer|Dans';
+const BEFORE_VERB = new RegExp(`^(?:\\S{1,3}\\s+){1,3}(?=(?:${VERBS})(?![a-zà-ÿ]))`);
+
+/** Retire les pastilles et symboles mal lus d'une étape (« En Mettre », « @& Servir », « 100°C/Q/£é »). */
+export function cleanStep(line) {
+  let t = line.replace(/^([eé]tape \d+\s*:?|\d+[.)])\s*/i, '')
+    .replace(BEFORE_VERB, '')
+    .replace(/^(?:[^A-Za-zÀ-ÿ0-9\s]+|ci|CS|CD)\s+/, '')
+    .replace(/\b(sec|min)\s*[il|]\s*vitesse/g, '$1/vitesse').replace(/\bGivitesse/g, 'vitesse')
+    // symboles du Thermomix (flèche = sens inverse, cuillère = vitesse douce)
+    .replace(/°C\s*\/\s*[QGO]\s*\/?\s*i?vitesse/g, '°C/sens inverse/vitesse')
+    .replace(/°C\s*\/\s*[QGO]\s*\/\s*[^\s.,;]{1,3}(?=[\s.,;]|$)/g, '°C/sens inverse (vitesse à vérifier)')
+    .replace(/\s+\./g, '.').trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 export function ingredientsFromSteps(steps, foods) {
   const out = [];
   for (const st of steps) {
@@ -146,11 +162,11 @@ export function parseRecipe(text, foods) {
     const isStep = part === 'steps' || (part !== 'ing' && part !== 'skip' && (/^\d+[.)]\s/.test(l) || (l.length > 60 && /\s.*\s.*\s/.test(l))));
     if (isStep) {
       // numéros d'étape en pastille mal lus (« ci », « = », « CS », « @ », « 2 »)
-      let t = l.replace(/^([eé]tape \d+\s*:?|\d+[.)])\s*/i, '')
-        .replace(/^(?:[=@©®<>|]+|ci|CS|CD|\d{1,2}(?=\s+[A-ZÀÉ]))\s+/, '')
-        .replace(/\b(sec|min)\s*[il|]\s*vitesse/g, '$1/vitesse').replace(/\bGivitesse/g, 'vitesse');
-      t = t.charAt(0).toUpperCase() + t.slice(1);
+      let t = cleanStep(l);
       if (!t) continue;
+      // « Cuire 22 min… » détaché de sa phrase par la mise en page : on le recolle
+      const prev = out.steps[out.steps.length - 1];
+      if (prev && !prev.s && t.length < 60 && /^Cuire \d/.test(t)) t = `${out.steps.pop().t} ${t}`;
       const m = t.match(/(\d+)\s*min/i);
       out.steps.push(m ? { t: t.slice(0, 600), s: Number(m[1]) * 60 } : { t: t.slice(0, 600) });
     } else if (part === 'skip') continue;
