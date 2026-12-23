@@ -74,6 +74,8 @@ function meal(d, rowId) {
     auto: bool(d.auto) || null,
     // Assiette composée : [ingrédient, quantité par portion] + une sauce facultative
     sauce: id(d.sauce),
+    // recette servie à côté de l'assiette (ratatouille avec des pâtes et un œuf)
+    side: id(d.side),
     dessert: id(d.dessert),
     cake: id(d.cake),
     // nombre de parts du dessert de la semaine (1 par défaut)
@@ -89,7 +91,7 @@ function meal(d, rowId) {
   if (!out.sauceParts.length) delete out.sauceParts;
   out.dessertParts = pairs(d.dessertParts, 8);
   if (!out.dessertParts.length) delete out.dessertParts;
-  if (out.kind === 'compo' && !out.parts && !out.sauce && !out.sauceParts && !out.cake) return null;
+  if (out.kind === 'compo' && !out.parts && !out.sauce && !out.sauceParts && !out.cake && !out.side) return null;
   return out.day && out.slot && out.kind ? out : null;
 }
 

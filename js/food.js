@@ -216,10 +216,11 @@ export function sumOf(pairs) {
 }
 
 // Valeurs d'une assiette composée, pour 1 portion.
-export function compoStats(parts, sauceId, sauceParts = null) {
+export function compoStats(parts, sauceId, sauceParts = null, sideId = null) {
   const out = sumOf([...(parts || []), ...(sauceParts || [])]);
   const sauce = sauceId ? recipeStats(recipe(sauceId)) : null;
-  if (sauce) for (const k of ['kcal', 'p', 'c', 'f', 'fib', 'cost']) out[k] += sauce[k];
+  const side = sideId ? recipeStats(recipe(sideId)) : null;
+  for (const st of [sauce, side]) if (st) for (const k of ['kcal', 'p', 'c', 'f', 'fib', 'cost']) out[k] += st[k];
   return out;
 }
 
@@ -231,7 +232,12 @@ export function listNames(ids, max = 3) {
   return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} et ${shown[shown.length - 1]}` : shown[0] || '';
 }
 
-export function compoTitle(parts, sauceId, sauceParts = null) {
+export function compoTitle(parts, sauceId, sauceParts = null, sideId = null) {
+  const side = sideId ? recipe(sideId) : null;
+  if (side) {
+    const rest = (parts || []).length || sauceId || sauceParts?.length ? compoTitle(parts, sauceId, sauceParts) : '';
+    return rest ? `${side.name}, ${rest.charAt(0).toLowerCase()}${rest.slice(1)}` : side.name;
+  }
   const names = (parts || []).map(([id]) => ingredient(id)?.name).filter(Boolean)
     .map((n, i) => (i ? n.charAt(0).toLowerCase() + n.slice(1) : n));
   const sauce = sauceId ? recipe(sauceId) : null;

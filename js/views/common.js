@@ -405,6 +405,10 @@ export function compoSheet({ day = null, slot = null, cur = null, sauce = null }
     if (ing) pick.set(id, { group: groupFor(id), qty: q });
   }
   let sauceId = cur ? cur.sauce || null : sauce;
+  // Recette servie à côté : tes recettes d'abord
+  let sideId = cur?.side || null;
+  const sides = food.recipes().filter((r) => r.cat !== 'sauce' && r.cat !== 'dessert')
+    .sort((a, b) => Number(Boolean(a.base)) - Number(Boolean(b.base)) || a.name.localeCompare(b.name, 'fr'));
   // Ma sauce, à l'œil (par portion)
   const mineParts = new Map(cur?.sauceParts || []);
   let mine = Boolean(cur?.sauceParts?.length);
@@ -443,6 +447,7 @@ export function compoSheet({ day = null, slot = null, cur = null, sauce = null }
     body: `<form class="form compo" data-form>
       ${day ? '' : whenFields(['soir', 'midi'])}
       <p class="field-help">Choisis ce que tu veux, tout est facultatif, plusieurs choix possibles. ${icon('check', 'dot-ico')} : tu en as à la maison.</p>
+      <label class="field"><span>Avec une de tes recettes (facultatif)</span><select data-side><option value="">Aucune</option>${sides.map((r) => `<option value="${esc(r.id)}" ${sideId === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
       <div data-groups>${groupsHtml()}</div>
       <fieldset class="compo-group g-sauce"><legend>Sauce</legend>
         <div class="chips tight">
@@ -459,12 +464,12 @@ export function compoSheet({ day = null, slot = null, cur = null, sauce = null }
       const total = () => {
         const p = parts();
         const box = el.querySelector('[data-total]');
-        if (!p.length && !sauceId && !mineList()) {
+        if (!p.length && !sauceId && !mineList() && !sideId) {
           box.innerHTML = '<span class="fine">Choisis au moins un élément.</span>';
           return;
         }
-        const st = food.compoStats(p, sauceId, mineList());
-        box.innerHTML = `<span class="compo-name">${esc(food.compoTitle(p, sauceId, mineList()))}</span>
+        const st = food.compoStats(p, sauceId, mineList(), sideId);
+        box.innerHTML = `<span class="compo-name">${esc(food.compoTitle(p, sauceId, mineList(), sideId))}</span>
           <span class="compo-figs">${macros(st)} ${priceTag(st.cost)}</span>`;
       };
       const qtyList = () => {
@@ -498,6 +503,7 @@ export function compoSheet({ day = null, slot = null, cur = null, sauce = null }
           total();
         }
       });
+      el.querySelector('[data-side]').addEventListener('change', (e) => { sideId = e.target.value || null; total(); });
       const drawMine = () => {
         const mb = el.querySelector('[data-mine-box]');
         mb.hidden = !mine;
@@ -572,7 +578,7 @@ export function compoSheet({ day = null, slot = null, cur = null, sauce = null }
         label: 'Enregistrer', kind: 'primary',
         handler(el) {
           const p = parts();
-          if (!p.length && !sauceId && !mineList()) {
+          if (!p.length && !sauceId && !mineList() && !sideId) {
             toast('Choisis au moins un élément.', { kind: 'error' });
             return false;
           }
@@ -580,7 +586,7 @@ export function compoSheet({ day = null, slot = null, cur = null, sauce = null }
           const d = day || f.day;
           const sl = slot || f.slot;
           const cooked = Math.max(1, calc.parseNum(f.cooked) || 1);
-          plan.setMeal(d, sl, { kind: 'compo', parts: p, sauce: sauceId, sauceParts: mineList() || undefined, portions: cur?.portions ?? 1, cooked });
+          plan.setMeal(d, sl, { kind: 'compo', parts: p, sauce: sauceId, sauceParts: mineList() || undefined, side: sideId || undefined, portions: cur?.portions ?? 1, cooked });
           return { day: d, slot: sl };
         },
       },
@@ -598,15 +604,17 @@ export function prepSheet(m, ctx) {
     else if (name) lines.push({ t: `${name} : à préparer à ta façon.`, s: 0, label: name });
   }
   const sr = m.sauce && food.recipe(m.sauce);
+  const side = m.side && food.recipe(m.side);
+  const recipeBlock = (r) => (r ? `<h3 class="block-title">${esc(r.name)}</h3>
+        <ul class="ing-list">${r.ing.map(([iid, q]) => { const l = food.ingLine(iid, (q * (m.cooked ?? 1)) / (r.serves || 1)); return `<li><span class="ing-qty">${esc(l.qty)}</span><span class="ing-name">${esc(l.name)}</span></li>`; }).join('')}</ul>
+        <ol class="steps">${r.steps.map((st, i) => `<li><span class="step-n">${i + 1}</span><span class="step-t">${esc(st.t)}</span>${st.s ? `<button class="timer-chip" data-timer="${st.s}" data-label="${esc(r.name)}">${icon('timer')} ${esc(calc.fmtMinutes(st.s))}</button>` : ''}</li>`).join('')}</ol>
+        ${r.tip ? `<p class="hint-text">${esc(r.tip)}</p>` : ''}` : '');
   return openSheet({
     title: 'Préparer l’assiette',
     wide: true,
     body: `<p class="block-sub">Pour ${calc.fmt1(m.cooked ?? m.portions ?? 1)} portion${(m.cooked ?? 1) > 1 ? 's' : ''}. Lance le plus long en premier.</p>
       <ol class="steps">${lines.sort((a, b) => (b.s || 0) - (a.s || 0)).map((l, i) => `<li><span class="step-n">${i + 1}</span><span class="step-t">${esc(l.t)}</span>${l.s ? `<button class="timer-chip" data-timer="${l.s}" data-label="${esc(l.label)}">${icon('timer')} ${esc(calc.fmtMinutes(l.s))}</button>` : ''}</li>`).join('')}</ol>
-      ${sr ? `<h3 class="block-title">${esc(sr.name)}</h3>
-        <ul class="ing-list">${sr.ing.map(([iid, q]) => { const l = food.ingLine(iid, (q * (m.cooked ?? 1)) / (sr.serves || 1)); return `<li><span class="ing-qty">${esc(l.qty)}</span><span class="ing-name">${esc(l.name)}</span></li>`; }).join('')}</ul>
-        <ol class="steps">${sr.steps.map((st, i) => `<li><span class="step-n">${i + 1}</span><span class="step-t">${esc(st.t)}</span>${st.s ? `<button class="timer-chip" data-timer="${st.s}" data-label="${esc(sr.name)}">${icon('timer')} ${esc(calc.fmtMinutes(st.s))}</button>` : ''}</li>`).join('')}</ol>
-        ${sr.tip ? `<p class="hint-text">${esc(sr.tip)}</p>` : ''}` : ''}
+      ${recipeBlock(side)}${recipeBlock(sr)}
       ${m.sauceParts?.length ? `<h3 class="block-title">Ta sauce, à l’œil</h3>
         <ul class="ing-list">${m.sauceParts.map(([iid, q]) => `<li><span class="ing-qty">${esc(portions.fmtMeasure(iid, q * (m.cooked ?? 1), 'sauce'))}</span><span class="ing-name">${esc(food.ingredient(iid)?.name || '')}</span></li>`).join('')}</ul>
         <p class="hint-text">Fais revenir d’abord ce qui se cuit (poivron, oignon, ail), puis ajoute le reste à feu doux, 2 à 3 minutes, avec un fond d’eau si c’est trop épais. Goûte et ajuste.</p>` : ''}`,
@@ -940,7 +948,8 @@ export async function mealActions(day, slot, ctx) {
       break;
     }
     case 'compo': {
-      const res = await compoSheet({ day, slot, cur: m && m.kind === 'compo' ? m : null });
+      // Une recette déjà prévue reste à côté de l'assiette
+      const res = await compoSheet({ day, slot, cur: m && m.kind === 'compo' ? m : m && m.kind === 'recette' ? { side: m.recipe, cooked: m.cooked, portions: m.portions } : null });
       if (res) offerLeftover(day, slot, ctx);
       break;
     }

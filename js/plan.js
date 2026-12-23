@@ -33,7 +33,7 @@ export function defaultCooked(slot, s = calc.settings()) {
 // Repas qu'on cuisine (recette ou assiette composée)
 export const isCooked = (m) => Boolean(m && (m.kind === 'recette' || m.kind === 'compo'));
 // Repas dont le contenu est une assiette composée (ou sa gamelle)
-const isPlate = (m) => m.kind === 'compo' || (m.kind === 'reste' && !m.recipe && (m.parts || m.sauce || m.sauceParts));
+const isPlate = (m) => m.kind === 'compo' || (m.kind === 'reste' && !m.recipe && (m.parts || m.sauce || m.sauceParts || m.side));
 
 // ---------- Valeurs d'un repas ----------
 function scaled(st, k, home = true) {
@@ -42,7 +42,7 @@ function scaled(st, k, home = true) {
 
 function baseStats(m, s) {
   const portions = m.portions ?? 1;
-  if (isPlate(m)) return scaled(food.compoStats(m.parts, m.sauce, m.sauceParts), portions);
+  if (isPlate(m)) return scaled(food.compoStats(m.parts, m.sauce, m.sauceParts, m.side), portions);
   if (m.kind === 'recette' || m.kind === 'reste') {
     const st = food.recipeStats(food.recipe(m.recipe));
     if (!st) return { kcal: 0, p: 0, c: 0, f: 0, cost: 0, home: true };
@@ -111,7 +111,7 @@ export function mealTitle(m) {
     const rest = m.parts?.length ? food.compoTitle(m.parts).toLowerCase() : '';
     return [cakeLabel(m), rest].filter(Boolean).join(', ');
   }
-  if (isPlate(m)) return food.compoTitle(m.parts, m.sauce, m.sauceParts);
+  if (isPlate(m)) return food.compoTitle(m.parts, m.sauce, m.sauceParts, m.side);
   if (m.kind === 'recette' || m.kind === 'reste') return food.recipe(m.recipe)?.name || 'Recette supprimée';
   if (m.kind === 'uber') return m.label || 'Commande Uber Eats';
   return m.label || 'Repas libre';
@@ -178,6 +178,8 @@ export function cookList(m) {
     if (r) for (const [id, q] of r.ing) out.push([id, (q * cooked) / (r.serves || 1), r.name]);
   } else if (m.kind === 'compo') {
     const label = mealTitle(m);
+    const side = m.side && food.recipe(m.side);
+    if (side) for (const [id, q] of side.ing) out.push([id, (q * cooked) / (side.serves || 1), side.name]);
     for (const [id, q] of m.parts || []) out.push([id, q * cooked, label]);
     const sr = m.sauce && food.recipe(m.sauce);
     if (sr) for (const [id, q] of sr.ing) out.push([id, (q * cooked) / (sr.serves || 1), sr.name]);
@@ -206,7 +208,7 @@ export function setMeal(day, slot, data) {
     delete meal.auto; // choisi ou retouché à la main : ce n'est plus une proposition
     if (isCooked(meal) && meal.cooked == null) meal.cooked = defaultCooked(slot, s);
     if (!isCooked(meal)) delete meal.cooked;
-    if (meal.kind !== 'compo' && meal.kind !== 'reste') { delete meal.parts; delete meal.sauce; delete meal.sauceParts; }
+    if (meal.kind !== 'compo' && meal.kind !== 'reste') { delete meal.parts; delete meal.sauce; delete meal.sauceParts; delete meal.side; }
     if (meal.kind !== 'libre') delete meal.buy;
     b.put('meal', id, meal);
     syncLeftover(b, day, slot, meal);
@@ -223,7 +225,7 @@ function syncLeftover(b, day, slot, meal) {
   const extra = isCooked(meal) ? (meal.cooked ?? 1) - (meal.portions ?? 1) : 0;
   if (extra >= 0.5) {
     const { id: _i, ...cur } = lunch;
-    b.put('meal', mealId(next, 'midi'), { ...cur, recipe: meal.recipe, parts: meal.parts, sauce: meal.sauce, sauceParts: meal.sauceParts, portions: Math.min(extra, lunch.portions ?? 1) });
+    b.put('meal', mealId(next, 'midi'), { ...cur, recipe: meal.recipe, parts: meal.parts, sauce: meal.sauce, sauceParts: meal.sauceParts, side: meal.side, portions: Math.min(extra, lunch.portions ?? 1) });
   } else {
     b.remove('meal', mealId(next, 'midi'));
   }
@@ -248,7 +250,7 @@ export function keepLeftover(day) {
     const cooked = Math.max(prev.cooked ?? 1, (prev.portions ?? 1) + 1);
     if (cooked !== prev.cooked) b.patch('meal', prev.id, { cooked });
     b.put('meal', mealId(day, 'midi'), {
-      day, slot: 'midi', kind: 'reste', recipe: prev.recipe, parts: prev.parts, sauce: prev.sauce, sauceParts: prev.sauceParts,
+      day, slot: 'midi', kind: 'reste', recipe: prev.recipe, parts: prev.parts, sauce: prev.sauce, sauceParts: prev.sauceParts, side: prev.side,
       from: prev.id, portions: 1, dessert: cur?.dessert, cake: cur?.cake, dessertParts: cur?.dessertParts,
     });
   });
@@ -483,7 +485,7 @@ export function releaseBake(id, fromDay) {
       if (r.data.cake !== id || r.data.day < fromDay) continue;
       const { cake: _c, cakeN: _n, ...data } = r.data;
       n += r.data.cakeN ?? 1;
-      if (data.kind === 'compo' && !data.parts && !data.sauce && !data.sauceParts) b.remove('meal', r.id);
+      if (data.kind === 'compo' && !data.parts && !data.sauce && !data.sauceParts && !data.side) b.remove('meal', r.id);
       else b.put('meal', r.id, data);
     }
   });

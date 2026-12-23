@@ -77,7 +77,7 @@ function mealRow(day, slot, s, label = plan.SLOT_LABELS[slot]) {
   const d = plan.dessertOf(m);
   const ico = m.kind === 'reste' ? icon('box', 'meal-ico') : m.kind === 'uber' ? icon('bike', 'meal-ico') : m.done ? icon('check', 'meal-ico') : m.kind === 'compo' ? icon('fork', 'meal-ico') : '';
   const main = slot === 'midi' || slot === 'soir';
-  const cakeOnly = m.kind === 'compo' && m.cake && !m.parts?.length && !m.sauce && !m.sauceParts;
+  const cakeOnly = m.kind === 'compo' && m.cake && !m.parts?.length && !m.sauce && !m.sauceParts && !m.side;
   // Le dessert a sa propre ligne : la ligne du repas affiche le plat seul (le total du jour, lui, compte tout une fois)
   if (main && d && !cakeOnly) {
     st.kcal -= d.kcal;
