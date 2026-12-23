@@ -1,6 +1,9 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.17.0', date: '2026-12-23', items: [
+    'Importer une recette depuis une capture d’écran : Recettes > Nouvelle > « Importer une capture d’écran ». La lecture se fait sur ton appareil.',
+  ] },
   { v: '1.16.1', date: '2026-12-23', items: [
     'Recette collée : les textes copiés des sites (quantité et nom sur deux lignes, notes, ustensiles, « Ingrédients pour 4 personnes ») sont mieux lus.',
   ] },

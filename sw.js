@@ -1,7 +1,7 @@
 // Service worker : met l'app en cache pour qu'elle s'ouvre sans réseau.
 // À CHAQUE MODIFICATION DES FICHIERS, augmente ce numéro de version
 // pour que les appareils récupèrent la nouvelle version.
-const VERSION = 'gamelle-v1.16.1';
+const VERSION = 'gamelle-v1.17.0';
 
 const ASSETS = [
   './',
@@ -13,6 +13,7 @@ const ASSETS = [
   './js/app.js',
   './js/store.js',
   './js/recipe-import.js',
+  './js/ocr.js',
   './js/sync.js',
   './js/clean.js',
   './js/drag.js',
@@ -46,6 +47,10 @@ const ASSETS = [
   './icons/apple-touch-icon.png',
 ];
 
+// La lecture de captures d'écran pèse plusieurs Mo : mise en cache à la première utilisation,
+// et conservée d'une version à l'autre. Changer le numéro si les fichiers de vendor/ocr/ changent.
+const OCR_CACHE = 'gamelle-ocr-1';
+
 // cache: 'reload' : on télécharge toujours les fichiers frais, jamais une copie
 // gardée par le navigateur (GitHub Pages autorise 10 minutes de cache).
 self.addEventListener('install', (event) => {
@@ -55,7 +60,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gamelle-') && k !== VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gamelle-') && k !== VERSION && k !== OCR_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -71,6 +76,14 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return; // Supabase et autres : réseau direct
   if (url.pathname.endsWith('/sw.js')) return; // vérification de version : toujours le réseau
   if (url.pathname.includes('/docs/')) return; // tutoriels vidéo : lecture directe (Safari lit les vidéos par morceaux)
+
+  if (url.pathname.includes('/vendor/ocr/')) {
+    event.respondWith(caches.open(OCR_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) c.put(req, res.clone());
+      return res;
+    }))));
+    return;
+  }
 
   // config.js : réseau d'abord, en contournant le cache HTTP du navigateur,
   // pour prendre en compte une modification tout de suite

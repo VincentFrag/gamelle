@@ -229,20 +229,52 @@ function parseSteps(text) {
   });
 }
 
-function pasteSheet() {
+// Importer une recette : capture(s) d'écran lue(s) sur l'appareil, ou texte collé. Renvoie le texte.
+function importSheet() {
+  let paste;
   return openSheet({
-    title: 'Coller une recette',
+    title: 'Importer une recette',
     wide: true,
-    body: `<p class="field-help">Copie la recette depuis un site, une appli ou un message (titre, ingrédients, préparation), puis colle-la ici.</p>
-      <p class="field-help"><b>Depuis un livre ou une photo :</b> sur iPhone, reste appuyé dans la case et choisis « Scanner du texte », ou sélectionne le texte directement sur la photo et copie-le.</p>
-      <textarea class="paste-box" rows="10" data-paste-text aria-label="Texte de la recette" placeholder="Ratatouille&#10;Pour 4 personnes&#10;Ingrédients&#10;2 courgettes&#10;…"></textarea>
-      <button type="button" class="btn primary block" data-paste-ok>Lire la recette</button>`,
+    body: `<label class="btn primary block">${icon('add')} Choisir une capture d’écran<input type="file" accept="image/*" multiple class="sr-only" data-shot></label>
+      <p class="field-help">Ou colle-la directement (Ctrl + V sur ordinateur). Si la recette tient sur deux écrans, choisis les deux images d’un coup.</p>
+      <p class="import-status" data-status role="status" hidden></p>
+      <details class="paste-details"><summary>Coller du texte à la place</summary>
+        <textarea class="paste-box" rows="8" data-paste-text aria-label="Texte de la recette" placeholder="Titre, ingrédients, préparation…"></textarea>
+        <button type="button" class="btn block" data-paste-ok>Lire ce texte</button>
+      </details>`,
     onMount(el, api) {
+      const status = el.querySelector('[data-status]');
+      let busy = false;
+      const read = async (files) => {
+        if (busy || !files.length) return;
+        busy = true;
+        status.hidden = false;
+        status.textContent = 'Préparation de la lecture… (un peu plus long la première fois)';
+        try {
+          const { readImages } = await import('../ocr.js');
+          const text = await readImages(files, (x) => { status.textContent = `Lecture de la recette… ${Math.round(x * 100)} %`; });
+          if (!el.isConnected) return;
+          if (text) api.close(text);
+          else status.textContent = 'Aucun texte lisible sur cette image.';
+        } catch (err) {
+          console.error(err);
+          status.textContent = 'La lecture a échoué. La première fois, il faut une connexion internet.';
+        } finally {
+          busy = false;
+        }
+      };
+      el.querySelector('[data-shot]').addEventListener('change', (e) => { read([...e.target.files].slice(0, 4)); e.target.value = ''; });
+      paste = (e) => {
+        if (!el.isConnected) return document.removeEventListener('paste', paste);
+        const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+        if (files.length) { e.preventDefault(); read(files.slice(0, 4)); }
+      };
+      document.addEventListener('paste', paste);
       el.addEventListener('click', (e) => {
         if (e.target.closest('[data-paste-ok]')) api.close(el.querySelector('[data-paste-text]').value.trim() || null);
       });
     },
-  });
+  }).finally(() => document.removeEventListener('paste', paste));
 }
 
 // Choix et création d'aliments : voir aliments.js (ajout depuis Open Food Facts).
@@ -263,7 +295,7 @@ export function renderRecipeEdit(view, ctx, id) {
   const draw = () => {
     view.innerHTML = `
       ${ctx.pageHead(existing ? 'Modifier la recette' : 'Nouvelle recette', { back: existing ? `/recettes/${rid}` : '/recettes' })}
-      ${existing ? '' : `<button type="button" class="btn block" data-paste>${icon('add')} Coller ou scanner une recette</button>`}
+      ${existing ? '' : `<button type="button" class="btn block" data-paste>${icon('add')} Importer une capture d’écran</button>`}
       <form class="form edit-form" data-form>
         <label class="field big"><span>Nom</span><input name="name" maxlength="80" value="${esc(r.name)}" required placeholder="Ex. : gratin de courgettes"></label>
         <div class="field-row">
@@ -318,7 +350,7 @@ export function renderRecipeEdit(view, ctx, id) {
 
   view.addEventListener('click', async (e) => {
     if (e.target.closest('[data-paste]')) {
-      const text = await pasteSheet();
+      const text = await importSheet();
       if (!text) return;
       readForm();
       const x = parseRecipe(text, food.ingredients());
