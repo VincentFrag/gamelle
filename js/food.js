@@ -279,6 +279,16 @@ export function fmtQty(ing, q) {
   return q >= 1000 ? `${nf.format(q / 1000)} kg` : `${nf.format(q)} g`;
 }
 
+// Les quantités écrites dans les étapes (eau, bouillon…) suivent le nombre de portions
+export function scaleText(t, factor) {
+  if (factor === 1) return t;
+  return t.replace(/(\d+(?:[.,]\d+)?)\s?(ml|cl|g|kg|l)\b/g, (m, n, u) => {
+    const v = Number(n.replace(',', '.')) * factor;
+    const r = u === 'ml' || u === 'g' ? Math.round(v / 5) * 5 || 5 : Math.round(v * 10) / 10;
+    return `${String(r).replace('.', ',')} ${u}`;
+  });
+}
+
 // « 300 g de filet de poulet », « 2 oignons »… en restant simple : quantité + nom.
 export function ingLine(id, q) {
   const ing = ingredient(id);

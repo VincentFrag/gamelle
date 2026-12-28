@@ -4,6 +4,7 @@ import * as calc from '../calc.js';
 import * as food from '../food.js';
 import { esc, icon, openSheet, menuSheet, confirmSheet, toast, formData } from '../ui.js';
 import { priceTag, recipeRow, addToPlan, styleTag, myCakeSheet } from './common.js';
+import { printRecipes } from '../print.js';
 import { EQUIP, STYLES, RAYONS, UNITS } from '../clean.js';
 
 // Deux niveaux : le type de recette (un seul à la fois), puis des critères cumulables.
@@ -83,7 +84,7 @@ export function renderRecipes(view, ctx) {
     }[state.crit.has('plaisir') ? 'plaisir' : state.type];
     const unit = !nq && state.type === 'lot' ? 'par part' : 'par portion';
     view.querySelector('[data-list]').innerHTML = list.length
-      ? `${hint ? `<p class="block-sub">${esc(hint)}</p>` : ''}${!nq && state.type === 'lot' ? `<button class="btn primary add-top" data-my-cake>${icon('add')} Créer mon gâteau</button>` : ''}<p class="list-count">${list.length} recette${list.length > 1 ? 's' : ''}${nq ? ' trouvée' + (list.length > 1 ? 's' : '') : ''}, prix et valeurs ${unit}</p>${nq || state.type === 'perso' ? grouped(list) : `<div class="list">${list.map((r) => recipeRow(r)).join('')}</div>`}`
+      ? `${hint ? `<p class="block-sub">${esc(hint)}</p>` : ''}${!nq && state.type === 'lot' ? `<button class="btn primary add-top" data-my-cake>${icon('add')} Créer mon gâteau</button>` : ''}<p class="list-count">${list.length} recette${list.length > 1 ? 's' : ''}${nq ? ' trouvée' + (list.length > 1 ? 's' : '') : ''}, prix et valeurs ${unit}</p>${nq || state.type === 'perso' ? grouped(list) : `<div class="list">${list.map((r) => recipeRow(r)).join('')}</div>`}${!nq && state.type === 'perso' ? `<button class="btn block" data-pdf-all>${icon('copy')} Exporter ${list.length > 1 ? `ces ${list.length} recettes` : 'cette recette'} en PDF</button>` : ''}`
       : `<div class="empty">${state.type === 'perso' && !nq && !state.crit.size ? 'Tu n’as pas encore créé de recette. Ajoute la tienne, ou pars d’une recette existante avec « Dupliquer ».' : 'Aucune recette ne correspond.'}${state.crit.size ? ' <button class="link-btn" data-c-clear>Effacer les critères</button>' : ''}</div>${state.type === 'perso' && !nq ? `<a class="btn primary block" href="#/recettes/nouvelle">${icon('add')} Créer une recette</a>` : ''}`;
   };
   view.querySelector('[data-q]').addEventListener('input', (e) => { state.q = e.target.value; draw(); });
@@ -95,6 +96,11 @@ export function renderRecipes(view, ctx) {
         await addToPlan(food.recipe(id), ctx);
       }
       return;
+    }
+    if (e.target.closest('[data-pdf-all]')) {
+      const list = food.recipes().filter((r) => isType(r, 'perso') && [...state.crit].every((c) => matches(r, c)))
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+      return printRecipes(list.map((r) => [r]), 'Mes recettes');
     }
     const t = e.target.closest('[data-t]');
     if (t) {
@@ -210,10 +216,13 @@ export function renderRecipe(view, ctx, id) {
     }
     if (e.target.closest('[data-plan]')) return addToPlan(r, ctx);
     if (e.target.closest('[data-menu]')) {
+      const pdf = { label: 'Exporter en PDF', value: 'pdf', icon: 'copy' };
       const items = r.base
-        ? [{ label: 'Dupliquer pour la modifier', value: 'dup', icon: 'copy' }]
-        : [{ label: 'Modifier', value: 'edit', icon: 'edit' }, { label: 'Dupliquer', value: 'dup', icon: 'copy' }, { label: 'Supprimer', value: 'del', icon: 'trash', danger: true }];
+        ? [pdf, { label: 'Dupliquer pour la modifier', value: 'dup', icon: 'copy' }]
+        : [pdf, { label: 'Modifier', value: 'edit', icon: 'edit' }, { label: 'Dupliquer', value: 'dup', icon: 'copy' }, { label: 'Supprimer', value: 'del', icon: 'trash', danger: true }];
       const c = await menuSheet(r.name, items);
+      // la version affichée : portions choisies, et réglages Monsieur Cuisine s'ils sont sélectionnés
+      if (c === 'pdf') await printRecipes([[useMc && r.mc ? { ...r, steps: r.mc } : r, portions]], r.name);
       if (c === 'edit') ctx.go(`/recettes/${r.id}/modifier`);
       if (c === 'dup') {
         const nid = store.uuid();
