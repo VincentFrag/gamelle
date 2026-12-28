@@ -1,6 +1,9 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.20.1', date: '2026-12-28', items: [
+    'Export PDF : l’adresse du site n’apparaît plus en bas des pages.',
+  ] },
   { v: '1.20.0', date: '2026-12-28', items: [
     'Exporter une recette en PDF : sur la recette, menu ⋮ > « Exporter en PDF ». Pour toutes les tiennes : Recettes > Mes recettes, bouton en bas.',
   ] },
