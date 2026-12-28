@@ -1,6 +1,10 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.19.1', date: '2026-12-28', items: [
+    'Import de recette mieux reconnu : mots collés (« 2oignons »), beurre, sucre, persil, lardons, vin, bœuf à braiser, bouillon en centilitres. Une phrase n’est plus prise pour le titre.',
+    'Trois aliments en plus : bœuf à braiser, vin rouge, vin blanc.',
+  ] },
   { v: '1.19.0', date: '2026-12-23', items: [
     'Trois nouveaux tutoriels : produits du commerce, importer une recette, une recette dans ton assiette. Les anciennes vidéos sont refaites avec l’appli d’aujourd’hui.',
   ] },

@@ -137,5 +137,8 @@ export const INGREDIENTS = [
   {"id": "pesto", "name": "Pesto", "rayon": "epicerie", "unit": "g", "kcal": 370.0, "p": 3.9, "c": 6.6, "f": 35.4, "fib": 2.5, "price": 13.0, "src": "Ciqual 11179", "buy": 190, "buyLabel": "pot 190 g"},
   {"id": "chou_fleur_surg", "name": "Chou-fleur surgelé", "rayon": "surgeles", "unit": "g", "kcal": 25.9, "p": 2.1, "c": 2.6, "f": 0.4, "fib": 1.8, "price": 2.5, "src": "Ciqual 20082", "buy": 1000, "buyLabel": "sachet 1 kg"},
   {"id": "poireau_surg", "name": "Poireaux émincés surgelés", "rayon": "surgeles", "unit": "g", "kcal": 26.7, "p": 1.4, "c": 3.4, "f": 0.3, "fib": 2.5, "price": 2.6, "src": "Ciqual 20236", "buy": 1000, "buyLabel": "sachet 1 kg"},
+  {"id": "boeuf_braiser", "name": "Bœuf à braiser (paleron, gîte)", "rayon": "viandes", "unit": "g", "kcal": 140.0, "p": 20.5, "c": 0.0, "f": 6.5, "fib": 0.0, "price": 14.0, "src": "étiquette moyenne"},
+  {"id": "vin_rouge", "name": "Vin rouge (cuisine)", "rayon": "epicerie", "unit": "ml", "kcal": 80.0, "p": 0.1, "c": 2.5, "f": 0.0, "fib": 0.0, "price": 5.0, "src": "étiquette moyenne", "buy": 750, "buyLabel": "bouteille 75 cl"},
+  {"id": "vin_blanc", "name": "Vin blanc (cuisine)", "rayon": "epicerie", "unit": "ml", "kcal": 78.0, "p": 0.1, "c": 1.5, "f": 0.0, "fib": 0.0, "price": 5.0, "src": "étiquette moyenne", "buy": 750, "buyLabel": "bouteille 75 cl"},
   {"id": "lait_ecreme", "name": "Lait écrémé", "rayon": "cremerie", "unit": "ml", "kcal": 33.4, "p": 3.5, "c": 4.6, "f": 0.1, "fib": 0.0, "price": 1.0, "src": "Ciqual 19050", "density": 1.03, "buy": 1000, "buyLabel": "bouteille 1 L"},
 ];
