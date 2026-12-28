@@ -12,7 +12,8 @@ const ALIASES = {
   'champignon': 'champignons', epinard: 'epinards', 'haricot vert': 'haricots_verts', 'petit pois': 'petits_pois', 'haricot rouge': 'haricots_rouges', 'haricot blanc': 'haricots_blancs', 'pois chiche': 'pois_chiches', 'lentille corail': 'lentilles_corail', lentille: 'lentilles_vertes',
   'bouillon': 'bouillon', 'cube de bouillon': 'bouillon', 'fond de legume': 'bouillon', 'fond de volaille': 'bouillon', 'fecule': 'maizena', maizena: 'maizena', 'vinaigre balsamique': 'vinaigre', 'soja': 'sauce_soja', 'sauce soja': 'sauce_soja',
   'spaghetti': 'pates', 'tagliatelle': 'pates', 'penne': 'pates', 'pate feuilletee': null, 'pate brisee': null, 'pate a pizza': 'pate_pizza', 'sucre glace': 'sucre', 'sucre vanille': 'sucre', sucre: 'sucre', beurre: 'beurre', persil: 'persil', coriandre: 'coriandre', jambon: 'jambon',
-  'gite de boeuf': 'boeuf_braiser', paleron: 'boeuf_braiser', macreuse: 'boeuf_braiser', 'boeuf a braiser': 'boeuf_braiser', 'boeuf a bourguignon': 'boeuf_braiser', 'boeuf bourguignon': 'boeuf_braiser', 'joue de boeuf': 'boeuf_braiser', 'vin rouge': 'vin_rouge', 'vin blanc': 'vin_blanc', 'bouquet garni': 'herbes', garni: 'herbes', 'bouillon de boeuf': 'bouillon', 'gros sel': null, grossel: null, 'gousse d ail': 'ail', 'piment': null, 'eau': null, 'sel': null, 'poivre': null,
+  'gite de boeuf': 'boeuf_braiser', paleron: 'boeuf_braiser', macreuse: 'boeuf_braiser', 'boeuf a braiser': 'boeuf_braiser', 'boeuf a bourguignon': 'boeuf_braiser', 'boeuf bourguignon': 'boeuf_braiser', 'joue de boeuf': 'boeuf_braiser', 'vin rouge': 'vin_rouge', 'vin blanc': 'vin_blanc', 'bouquet garni': 'herbes', garni: 'herbes', 'bouillon de boeuf': 'bouillon', 'gros sel': null, grossel: null,
+  curry: 'curry', vinaigre: 'vinaigre', cacao: 'cacao', levure: 'levure', compote: 'compote', chocolat: 'chocolat_patissier', yaourt: 'yaourt', saumon: 'saumon', cabillaud: 'cabillaud', colin: 'colin', crevette: 'crevettes', mais: 'mais', thon: 'thon', sardine: 'sardines', pain: 'pain_complet', 'pain de mie': 'pain_mie', courge: 'butternut', potiron: 'butternut', potimarron: 'butternut', echalote: 'oignon', boeuf: 'boeuf_braiser', porc: 'porc', 'creme liquide': 'creme', semoule: 'semoule', quinoa: 'quinoa', 'riz arborio': 'riz_risotto', muscade: null, 'gousse d ail': 'ail', 'piment': null, 'eau': null, 'sel': null, 'poivre': null,
 };
 // Poids moyen d'une pièce, pour « 2 pommes de terre » quand l'aliment se compte en grammes
 const PIECE = { pdt: 150, patate_douce: 300, tomates_cerises: 15, champignons: 20, poulet: 150, dinde: 130, saumon: 130, cabillaud: 130, colin: 130, poulet_cuisse: 150, chou_fleur: 800, butternut: 1000, mozza: 125, boeuf15: 100, boeuf5: 100 };
@@ -49,6 +50,7 @@ function readQty(s) {
 // Une ligne d'ingrédient → [id, quantité] ; null si à ignorer (sel, eau…) ; undefined si non reconnu.
 export function parseLine(line, foods) {
   line = line.replace(/\(s\)/gi, 's')
+    .replace(/^(\d+) ?0(?=ignon|ignons|euf|eufs|range)/i, '$1 o')
     // mots collés par la lecture d'image : « 2oignons », « 125gdelardons »
     .replace(/^(\d+)(kg|g|ml|cl)(de|d['’])\s*/i, '$1 $2 $3 ').replace(/^(\d+)(?=(?!(?:kg|g|gr|ml|cl|l|c|e|er)(?![a-zà-ÿ]))[a-zà-ÿœ]{3,})/i, '$1 ');
   // « Pommes de terre : 1,5 kg » → « 1,5 kg Pommes de terre »
@@ -63,7 +65,7 @@ export function parseLine(line, foods) {
   }
   // « Courgettes : 2 » ou « Farine 200 g »
   if (qty == null) {
-    const tail = rest.match(/^(.*?)[\s:]+(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)?\.?$/i);
+    const tail = rest.match(/^(.*?)[\s:]+(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l|c\.? ?[àa] ?(?:soupe|caf[ée]|[sc]\.?)|cuill\S* [àa] (?:soupe|caf[ée]))?\.?$/i);
     if (tail) return parseLine(`${tail[2]} ${tail[3] || ''} ${tail[1]}`.replace(/\s+/g, ' '), foods);
   }
   const id = findFood(rest.replace(/^(de |d['’]|du |des )/i, ''), foods);
@@ -149,11 +151,24 @@ export function parseRecipe(text, foods) {
   for (let i = 0; i < bare.length; i++) {
     let l = bare[i];
     if (part !== 'steps' && QTY_ONLY.test(l.replace(/\(s\)/gi, 's')) && bare[i + 1] && !JUNK.test(bare[i + 1]) && !/^\d/.test(bare[i + 1])) l = `${l} ${bare[++i]}`;
-    const serves = l.match(/(\d+)\s*(personnes?|pers\.?|portions?|parts?)(?![a-z])/i);
+    const serves = l.match(/(\d+)\s*(personnes?|pers\.?|portions?|parts?)(?![a-z])/i) || l.match(/^(?:ingr[eé]dients )?pour (\d+)\s*:?$/i);
+    const title = l.match(/^Titre : (.+)/);
+    if (title) { out.name = title[1].slice(0, 80); continue; }
+    // « Ingrédients pour 2 : 150 g de lentilles, 1 carotte, … »
+    const inline = l.match(/^((?:les )?ingr[eé]dients\b[^:]{0,30}):(.+,.+)$/i);
+    if (inline) {
+      const n = inline[1].match(/pour (\d+)/i);
+      if (n) out.serves = Math.min(20, Number(n[1]));
+      for (const x of inline[2].replace(/\.\s*$/, '').split(/,(?!\d)| et (?=\d)/)) add(x.trim());
+      continue;
+    }
     if (ING_HEAD.test(l)) { part = 'ing'; if (serves) out.serves = Math.min(20, Number(serves[1])); continue; }
     if (serves && l.length < 40) { out.serves = Math.min(20, Number(serves[1])); if (part !== 'steps') part = part || 'ing'; continue; }
     if (SKIP_HEAD.test(l)) { part = 'skip'; continue; }
     if (STEP_HEAD.test(l)) { part = 'steps'; continue; }
+    // « Préparation : cuisez les lentilles… »
+    const lead = l.match(/^(?:pr[eé]paration|[eé]tapes?|instructions)\s*:\s*(\D.{20,})$/i);
+    if (lead) { part = 'steps'; l = lead[1]; }
     const timed = l.match(/^((temps )?(total|de pr[eé]paration|de cuisson)|pr[eé]paration|cuisson|repos)\s*:?\s*(\d.*)?$/i);
     if (timed) {
       const v = timed[4] || bare[i + 1] || '';

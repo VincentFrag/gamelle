@@ -3,6 +3,7 @@
 export const NEWS = [
   { v: '1.19.1', date: '2026-12-28', items: [
     'Import de recette mieux reconnu : mots collés (« 2oignons »), beurre, sucre, persil, lardons, vin, bœuf à braiser, bouillon en centilitres. Une phrase n’est plus prise pour le titre.',
+    'Captures avec deux colonnes, des vignettes ou un tableau : les ingrédients ne se mélangent plus. Le titre est repéré à sa taille.',
     'Trois aliments en plus : bœuf à braiser, vin rouge, vin blanc.',
   ] },
   { v: '1.19.0', date: '2026-12-23', items: [
