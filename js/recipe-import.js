@@ -11,12 +11,14 @@ const ALIASES = {
   'gruyere': 'emmental', 'fromage rape': 'emmental', mozzarella: 'mozza', 'fromage de chevre': 'chevre',
   'champignon': 'champignons', epinard: 'epinards', 'haricot vert': 'haricots_verts', 'petit pois': 'petits_pois', 'haricot rouge': 'haricots_rouges', 'haricot blanc': 'haricots_blancs', 'pois chiche': 'pois_chiches', 'lentille corail': 'lentilles_corail', lentille: 'lentilles_vertes',
   'bouillon': 'bouillon', 'cube de bouillon': 'bouillon', 'fond de legume': 'bouillon', 'fond de volaille': 'bouillon', 'fecule': 'maizena', maizena: 'maizena', 'vinaigre balsamique': 'vinaigre', 'soja': 'sauce_soja', 'sauce soja': 'sauce_soja',
-  'spaghetti': 'pates', 'tagliatelle': 'pates', 'penne': 'pates', 'pate feuilletee': null, 'pate brisee': null, 'pate a pizza': 'pate_pizza', 'sucre glace': 'sucre', 'sucre vanille': 'sucre', 'gousse d ail': 'ail', 'piment': null, 'eau': null, 'sel': null, 'poivre': null,
+  'spaghetti': 'pates', 'tagliatelle': 'pates', 'penne': 'pates', 'pate feuilletee': null, 'pate brisee': null, 'pate a pizza': 'pate_pizza', 'sucre glace': 'sucre', 'sucre vanille': 'sucre', sucre: 'sucre', beurre: 'beurre', persil: 'persil', coriandre: 'coriandre', jambon: 'jambon',
+  'gite de boeuf': 'boeuf_braiser', paleron: 'boeuf_braiser', macreuse: 'boeuf_braiser', 'boeuf a braiser': 'boeuf_braiser', 'boeuf a bourguignon': 'boeuf_braiser', 'boeuf bourguignon': 'boeuf_braiser', 'joue de boeuf': 'boeuf_braiser', 'vin rouge': 'vin_rouge', 'vin blanc': 'vin_blanc', 'bouquet garni': 'herbes', garni: 'herbes', 'bouillon de boeuf': 'bouillon', 'gros sel': null, grossel: null,
+  curry: 'curry', vinaigre: 'vinaigre', cacao: 'cacao', levure: 'levure', compote: 'compote', chocolat: 'chocolat_patissier', yaourt: 'yaourt', saumon: 'saumon', cabillaud: 'cabillaud', colin: 'colin', crevette: 'crevettes', mais: 'mais', thon: 'thon', sardine: 'sardines', pain: 'pain_complet', 'pain de mie': 'pain_mie', courge: 'butternut', potiron: 'butternut', potimarron: 'butternut', echalote: 'oignon', boeuf: 'boeuf_braiser', porc: 'porc', 'creme liquide': 'creme', semoule: 'semoule', quinoa: 'quinoa', 'riz arborio': 'riz_risotto', muscade: null, 'gousse d ail': 'ail', 'piment': null, 'eau': null, 'sel': null, 'poivre': null,
 };
 // Poids moyen d'une pièce, pour « 2 pommes de terre » quand l'aliment se compte en grammes
 const PIECE = { pdt: 150, patate_douce: 300, tomates_cerises: 15, champignons: 20, poulet: 150, dinde: 130, saumon: 130, cabillaud: 130, colin: 130, poulet_cuisse: 150, chou_fleur: 800, butternut: 1000, mozza: 125, boeuf15: 100, boeuf5: 100 };
 const UNITS = [
-  [/^(kg|kilos?|kilogrammes?)\b/, 'g', 1000], [/^(g|gr|grammes?)\b/, 'g', 1], [/^(ml|millilitres?)\b/, 'ml', 1], [/^(cl|centilitres?)\b/, 'ml', 10], [/^(l|litres?)\b/, 'ml', 1000],
+  [/^bouteilles?\b/, 'ml', 750], [/^(kg|kilos?|kilogrammes?)\b/, 'g', 1000], [/^(g|gr|grammes?)\b/, 'g', 1], [/^(ml|millilitres?)\b/, 'ml', 1], [/^(cl|centilitres?)\b/, 'ml', 10], [/^(l|litres?)\b/, 'ml', 1000],
   [/^(c\.? ?a ?s\.?|cas|cs|cuill?[eè]re?s? a soupe|c\.? a soupe)(?![a-z])/, 'g', 15], [/^(c\.? ?a ?c\.?|cac|cc|cuill?[eè]re?s? a cafe|c\.? a cafe)(?![a-z])/, 'g', 5],
   [/^pincees?\b/, 'g', 0.5], [/^(gousses?|cubes?|bouquets?|sachets?|tranches?|boites?|briques?|pots?|brins?|feuilles?|branches?)\b/, 'pc', 1],
 ];
@@ -47,7 +49,10 @@ function readQty(s) {
 
 // Une ligne d'ingrédient → [id, quantité] ; null si à ignorer (sel, eau…) ; undefined si non reconnu.
 export function parseLine(line, foods) {
-  line = line.replace(/\(s\)/gi, 's');
+  line = line.replace(/\(s\)/gi, 's')
+    .replace(/^(\d+) ?0(?=ignon|ignons|euf|eufs|range)/i, '$1 o')
+    // mots collés par la lecture d'image : « 2oignons », « 125gdelardons »
+    .replace(/^(\d+)(kg|g|ml|cl)(de|d['’])\s*/i, '$1 $2 $3 ').replace(/^(\d+)(?=(?!(?:kg|g|gr|ml|cl|l|c|e|er)(?![a-zà-ÿ]))[a-zà-ÿœ]{3,})/i, '$1 ');
   // « Pommes de terre : 1,5 kg » → « 1,5 kg Pommes de terre »
   const colon = line.match(/^([^:\d]+?)\s*:\s*([\d½¼¾⅓⅔].*)$/);
   if (colon) line = `${colon[2]} ${colon[1]}`;
@@ -60,7 +65,7 @@ export function parseLine(line, foods) {
   }
   // « Courgettes : 2 » ou « Farine 200 g »
   if (qty == null) {
-    const tail = rest.match(/^(.*?)[\s:]+(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)?\.?$/i);
+    const tail = rest.match(/^(.*?)[\s:]+(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l|c\.? ?[àa] ?(?:soupe|caf[ée]|[sc]\.?)|cuill\S* [àa] (?:soupe|caf[ée]))?\.?$/i);
     if (tail) return parseLine(`${tail[2]} ${tail[3] || ''} ${tail[1]}`.replace(/\s+/g, ' '), foods);
   }
   const id = findFood(rest.replace(/^(de |d['’]|du |des )/i, ''), foods);
@@ -70,20 +75,24 @@ export function parseLine(line, foods) {
   if (qty == null) return [id, food.unit === 'pc' ? 1 : /huile|herbes|cumin|curry|paprika/.test(id) ? 5 : 100];
   const amount = qty * factor;
   let q;
-  if (food.unit === 'pc') q = unit === 'g' || unit === 'ml' ? amount / (food.pw || 100) : amount;
+  // du bouillon déjà liquide : 1 cube pour 50 cl
+  if (id === 'bouillon' && unit === 'ml') q = amount / 500;
+  else if (food.unit === 'pc') q = unit === 'g' || unit === 'ml' ? amount / (food.pw || 100) : amount;
   else if (unit === 'g' || unit === 'ml') q = amount;
   else if (/^(herbes|cumin|curry|paprika|ail_poudre|tikka)$/.test(id)) q = amount * 2; // « 1 brin de thym » : 2 g, pas 100
   else {
     const c = norm(line).match(/\b(tranche|boite|brique|pot|brin|feuille|branche)s?\b/);
     q = amount * ((c && { tranche: 40, boite: 250, brique: 200, pot: 125, brin: 2, feuille: 2, branche: 5 }[c[1]]) || PIECE[id] || 100);
   }
+  // oignons grelots : beaucoup plus petits qu'un oignon
+  if (id === 'oignon' && /grelot|petits? oignons?/i.test(line)) q *= 0.15;
   return [id, Math.round(q * 100) / 100];
 }
 
 const ING_HEAD = /^(les )?ingr[eé]dients?\b/i;
 const SKIP_HEAD = /^(les )?(ustensiles?|mat[eé]riel)\s*:?$/i;
 // Bruit des pages de recettes : notes, boutons, difficulté, prix
-const JUNK = /^([-+*]|\d+([.,]\d+)?\s*\/\s*5.*|\d+ (avis|commentaires?|notes?)|(tr[eè]s )?(facile|moyen|difficile)|(tr[eè]s )?bon march[eé]|co[uû]t .*|[eé]tape \d+|\d+\s*h(\s*\d+)?|\d+\s*(min|mn)|imprimer|partager|enregistrer|ajouter.*(liste|courses|panier).*)$/i;
+const JUNK = /^([-+*]|pour (la |le |les |l['’])?[a-zà-ÿ ]{3,25}\s*:|\d+([.,]\d+)?\s*\/\s*5.*|\d+ (avis|commentaires?|notes?)|(tr[eè]s )?(facile|moyen|difficile)|(tr[eè]s )?bon march[eé]|co[uû]t .*|[eé]tape \d+|\d+\s*h(\s*\d+)?|\d+\s*(min|mn)|imprimer|partager|enregistrer|ajouter.*(liste|courses|panier).*)$/i;
 // Une quantité seule sur sa ligne (« 350g », « 6 cuillère(s) à soupe ») appartient à la ligne suivante
 const QTY_ONLY = /^(\d+([.,]\d+)?|\d+\s*\/\s*\d+|[½¼¾⅓⅔])\s*(kg|g|gr|ml|cl|l|litres?|grammes?|(cuill?[eè]res?|c\.?) ?(à|a) ?(soupe|caf[eé]|[sc]\.?)|c[àa]s|c[àa]c|pinc[eé]es?|gousses?|brins?|bo[iî]tes?|sachets?|tranches?|bouquets?|branches?|feuilles?)?\.?$/i;
 const STEP_HEAD = /^(la )?(pr[eé]paration( de la recette)?|[eé]tapes?|instructions?|r[eé]alisation|recette)\s*:?$/i;
@@ -142,11 +151,24 @@ export function parseRecipe(text, foods) {
   for (let i = 0; i < bare.length; i++) {
     let l = bare[i];
     if (part !== 'steps' && QTY_ONLY.test(l.replace(/\(s\)/gi, 's')) && bare[i + 1] && !JUNK.test(bare[i + 1]) && !/^\d/.test(bare[i + 1])) l = `${l} ${bare[++i]}`;
-    const serves = l.match(/(\d+)\s*(personnes?|pers\.?|portions?|parts?)(?![a-z])/i);
+    const serves = l.match(/(\d+)\s*(personnes?|pers\.?|portions?|parts?)(?![a-z])/i) || l.match(/^(?:ingr[eé]dients )?pour (\d+)\s*:?$/i);
+    const title = l.match(/^Titre : (.+)/);
+    if (title) { out.name = title[1].slice(0, 80); continue; }
+    // « Ingrédients pour 2 : 150 g de lentilles, 1 carotte, … »
+    const inline = l.match(/^((?:les )?ingr[eé]dients\b[^:]{0,30}):(.+,.+)$/i);
+    if (inline) {
+      const n = inline[1].match(/pour (\d+)/i);
+      if (n) out.serves = Math.min(20, Number(n[1]));
+      for (const x of inline[2].replace(/\.\s*$/, '').split(/,(?!\d)| et (?=\d)/)) add(x.trim());
+      continue;
+    }
     if (ING_HEAD.test(l)) { part = 'ing'; if (serves) out.serves = Math.min(20, Number(serves[1])); continue; }
     if (serves && l.length < 40) { out.serves = Math.min(20, Number(serves[1])); if (part !== 'steps') part = part || 'ing'; continue; }
     if (SKIP_HEAD.test(l)) { part = 'skip'; continue; }
     if (STEP_HEAD.test(l)) { part = 'steps'; continue; }
+    // « Préparation : cuisez les lentilles… »
+    const lead = l.match(/^(?:pr[eé]paration|[eé]tapes?|instructions)\s*:\s*(\D.{20,})$/i);
+    if (lead) { part = 'steps'; l = lead[1]; }
     const timed = l.match(/^((temps )?(total|de pr[eé]paration|de cuisson)|pr[eé]paration|cuisson|repos)\s*:?\s*(\d.*)?$/i);
     if (timed) {
       const v = timed[4] || bare[i + 1] || '';
@@ -171,6 +193,8 @@ export function parseRecipe(text, foods) {
       out.steps.push(m ? { t: t.slice(0, 600), s: Number(m[1]) * 60 } : { t: t.slice(0, 600) });
     } else if (part === 'skip') continue;
     else if (part === 'ing') add(l);
+    // une phrase (« Égouttez-les. ») n'est pas un titre
+    else if (!part && (/[.!]$/.test(l) || /^[A-ZÀÉ][a-zà-ÿ]+ez(?![a-zà-ÿ])/.test(l))) out.steps.push({ t: cleanStep(l).slice(0, 600) });
     else if (!out.name && !readQty(l).qty) out.name = l.slice(0, 80);
     else if (readQty(l).qty != null) add(l);
   }
