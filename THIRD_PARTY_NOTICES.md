@@ -38,6 +38,12 @@ Fichier : `fonts/archivo.woff2`, <https://github.com/Omnibus-Type/Archivo>
 
 Distribuée sous la SIL Open Font License 1.1, dont le texte complet se trouve dans `fonts/LICENSE-Archivo.txt`.
 
+## Polices EB Garamond et Source Sans 3 (export PDF)
+
+Fichiers : `fonts/eb-garamond-latin-600-normal.woff2` et `fonts/source-sans-3-latin-*.woff2`.
+
+Distribuées sous la SIL Open Font License 1.1 : `fonts/LICENSE-EBGaramond.txt` et `fonts/LICENSE-SourceSans3.txt`.
+
 ## Table Ciqual (données nutritionnelles)
 
 Fichier : `js/data/ingredients.js` (valeurs extraites pour une centaine d'ingrédients).

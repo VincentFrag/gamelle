@@ -1,6 +1,9 @@
 // Nouveautés affichées dans Plus > Nouveautés. La plus récente en premier.
 // Ajouter une entrée à chaque publication qui change quelque chose pour l'utilisateur.
 export const NEWS = [
+  { v: '1.20.0', date: '2026-12-28', items: [
+    'Exporter une recette en PDF : sur la recette, menu ⋮ > « Exporter en PDF ». Pour toutes les tiennes : Recettes > Mes recettes, bouton en bas.',
+  ] },
   { v: '1.19.1', date: '2026-12-28', items: [
     'Import de recette mieux reconnu : mots collés (« 2oignons »), beurre, sucre, persil, lardons, vin, bœuf à braiser, bouillon en centilitres. Une phrase n’est plus prise pour le titre.',
     'Captures avec deux colonnes, des vignettes ou un tableau : les ingrédients ne se mélangent plus. Le titre est repéré à sa taille.',
